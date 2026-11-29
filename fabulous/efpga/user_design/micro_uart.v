@@ -1,7 +1,7 @@
 // vim: ts=4: 
 `default_nettype none
 
-`define EMU_UART
+//`define EMU_UART
 
 module micro_uart (
     input wire clk,
@@ -12,6 +12,11 @@ module micro_uart (
     ,input wire [31:0] port_din,
 	output wire [31:0] port_dout
 `endif
+`ifdef __ALTERA_STD__
+    ,input wire [31:0] port_din,
+	output wire [31:0] port_dout
+`endif
+
 	);
 	wire reset;
 
@@ -79,6 +84,7 @@ module micro_uart (
 
 	// The bram is our conestion to the asic
 
+`ifndef __ALTERA_STD__
 `ifndef EMU_UART // only use the Bram backdoor inside teh FABric
 	wire [31:0] port_dout;  // efgpa output wires
 	wire [31:0] port_din;   // efgpa input wires
@@ -92,6 +98,7 @@ module micro_uart (
     	    .wdata( port_dout ),
     	    .rdata( port_din  )
 	);
+`endif
 `endif
 
 	assign port_dout[31:16] = 16'hABCD;
