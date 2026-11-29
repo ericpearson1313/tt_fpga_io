@@ -174,10 +174,8 @@ module efpga_chip
 
   // Fpga probes
 
-	logic [11:0] fpga_probe;	
-	logic [11:0] fpga_probe2;	
-	logic [11:0] fpga_probe3;	
-
+	logic [31:0] fpga_probe;	
+	logic [3:0] spi_probe;
 	
 	// E-FPGA IO Chip CORE emulation/test
 	// Instantiate core
@@ -187,6 +185,9 @@ module efpga_chip
 		.clk			( clk_out   ), // 6 Mhz
 		.rst_n		( !reset  	), 
 		.ena			( 1'b1      ),
+		// Gpga Only probes
+		.fpga_probe ( fpga_probe),
+		.spi_probe  ( spi_probe ),
 		// Chip Inputs
 		.ui_in		( ui_in		),
 		.uo_out  	( uo_out		),
@@ -374,7 +375,8 @@ module efpga_chip
 	// Fast scope Inputs
 	assign fast_clk = clk_out; //(6mhz)
 	assign fast_cs = ~ttspi_ncs; // triggered on rising edge
-	assign fast_data = { ttmiso_out, ttspi_mosi, ttspi_ncs, ttspi_clk }; //fast_data
+	//assign fast_data = { ttmiso_out, ttspi_mosi, /*ttspi_ncs*/, ttmiso_oe, ttspi_clk }; //fast_data
+	assign fast_data = spi_probe;
 	
 	/////////////////////////////////
 	////
@@ -984,7 +986,7 @@ module efpga_chip
 	logic [5:0] in_str;
    string_overlay #(.LEN(9)) _in0 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .ascii_char(ascii_char), .x('h45),.y('h01), .out( in_str[0]), .str("RS232 mon") );
 	string_overlay #(.LEN(16)) _in1 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .ascii_char(ascii_char), .x('h45),.y('h03), .out( in_str[1]), .str(rx_string) );
-	//string_overlay #(.LEN(4)) _in2 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .ascii_char(ascii_char), .x('h45),.y('h05), .out( in_str[2]), .str("Zmon") );
+	string_overlay #(.LEN(5)) _in2 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .ascii_char(ascii_char), .x('h45),.y('h05), .out( in_str[2]), .str("probe") );
 	//string_overlay #(.LEN(4)) _in3 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .ascii_char(ascii_char), .x('h45),.y('h07), .out( in_str[3]), .str("fpga") );
 	//string_overlay #(.LEN(5)) _in4 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .ascii_char(ascii_char), .x('h45),.y('h09), .out( in_str[4]), .str("fpga2") );
 	//string_overlay #(.LEN(5)) _in5 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .ascii_char(ascii_char), .x('h45),.y('h0B), .out( in_str[5]), .str("fpga3") );
@@ -994,7 +996,7 @@ module efpga_chip
 	//hex_overlay #(.LEN(3)) _hex0 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .hex_char(hex_char), .x('h4B),.y('h01), .out( hex_str[0]), .in( xm ) );
 	//hex_overlay #(.LEN(3)) _hex1 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .hex_char(hex_char), .x('h4B),.y('h03), .out( hex_str[1]), .in( ym ) );
 	//hex_overlay #(.LEN(3)) _hex2 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .hex_char(hex_char), .x('h4B),.y('h05), .out( hex_str[2]), .in( zm ) );
-	//hex_overlay #(.LEN(3)) _hex3 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .hex_char(hex_char), .x('h4B),.y('h07), .out( hex_str[3]), .in( fpga_probe ) );
+	hex_overlay #(.LEN(8)) _hex3 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .hex_char(hex_char), .x('h45),.y('h07), .out( hex_str[3]), .in( fpga_probe ) );
 	//hex_overlay #(.LEN(3)) _hex4 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .hex_char(hex_char), .x('h4B),.y('h09), .out( hex_str[4]), .in( fpga_probe2 ) );
 	//hex_overlay #(.LEN(3)) _hex5 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .hex_char(hex_char), .x('h4B),.y('h0B), .out( hex_str[5]), .in( fpga_probe3 ) );
 					
