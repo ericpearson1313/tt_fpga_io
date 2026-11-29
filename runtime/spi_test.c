@@ -154,6 +154,7 @@ int main(int argc, char *argv[])
 
     counter = 0;
 
+	printf("Text captured over SPI from EFC chip\n");
     while (1) {
 
         tx5[1] = (counter >> 24) & 0xff;
@@ -168,13 +169,13 @@ int main(int argc, char *argv[])
             break;
         }
 
-        printf("TX:"); for (int i = 0; i < 5; i++) printf(" %02X", tx5[i]);
-        printf("    RX:"); for (int i = 0; i < 5; i++) printf(" %02X", rx5[i]);
+        //printf("TX:"); for (int i = 0; i < 5; i++) printf(" %02X", tx5[i]);
+        //printf("    RX:"); for (int i = 0; i < 5; i++) printf(" %02X", rx5[i]);
 
 		if( rx5[4] & 1 ) 
-			printf("> %c <", rx5[3] );
+			printf("%c", rx5[3] );
 
-        printf("\n");
+        //printf("\n");
 
         fflush(stdout);
 
