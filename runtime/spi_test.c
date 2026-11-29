@@ -16,6 +16,14 @@ int main(int argc, char *argv[])
     const char *spi_dev = "/dev/spidev0.0";
     const char *file_name = "../fabulous/efpga/user_design/micro_uart.bin";
 
+    uint8_t mode = SPI_MODE_0;
+    uint8_t bits = 8;
+    uint32_t speed = 1000000;              // 1 Mhz
+    uint8_t tx5[5];
+    uint8_t rx5[5];
+
+	// Read in efpga config file
+
     if (argc > 1)
         file_name = argv[1];
 
@@ -34,22 +42,13 @@ int main(int argc, char *argv[])
 
     printf("Read %zu bytes from %s\n", file_len, file_name);
 
-    tx_buf[0] = 0x00;                     // configuration-load command
-    memcpy(&tx_buf[1], file_buf, file_len);
-
-    size_t tx_len = file_len + 1;
-
-    memset(rx_buf, 0, tx_len);
+	// Ope Up Spi port
 
     int fd = open(spi_dev, O_RDWR);
     if (fd < 0) {
-        perror("open spidev");
+        perror("open spidev failed");
         return 1;
     }
-
-    uint8_t mode = SPI_MODE_0;
-    uint8_t bits = 8;
-    uint32_t speed = 100000;              // 100 kHz
 
     if (ioctl(fd, SPI_IOC_WR_MODE, &mode) < 0) {
         perror("SPI_IOC_WR_MODE");
@@ -66,6 +65,47 @@ int main(int argc, char *argv[])
         return 1;
     }
 
+	// Send cmd = 2 to assert FPGAs eventual reset
+
+	printf("CMD=2\n");
+    tx5[0] = 2;
+
+    uint32_t counter = 1 << 30; // assert FPGA's user design's reset
+
+    tx5[1] = (counter >> 24) & 0xff;
+    tx5[2] = (counter >> 16) & 0xff;
+    tx5[3] = (counter >>  8) & 0xff;
+    tx5[4] = (counter >>  0) & 0xff;
+
+    memset(rx5, 0, sizeof(rx5));
+
+    struct spi_ioc_transfer tr5 = {
+       .tx_buf = (unsigned long)tx5,
+       .rx_buf = (unsigned long)rx5,
+       .len = 5,
+       .speed_hz = speed,
+       .bits_per_word = bits,
+       .delay_usecs = 0,
+    };
+
+    if (ioctl(fd, SPI_IOC_MESSAGE(1), &tr5) < 1) {
+    	perror("SPI_IOC_MESSAGE");
+        return 1;
+    }
+    printf("TX:"); for (int i = 0; i < 5; i++) printf(" %02X", tx5[i]);
+    printf("    RX:"); for (int i = 0; i < 5; i++) printf(" %02X", rx5[i]); printf("\n");
+
+
+	// Send cmd = 0 to comfigure eFGPA
+
+	printf("CMD=0\n");
+    tx_buf[0] = 0x00;                     // configuration-load command
+    memcpy(&tx_buf[1], file_buf, file_len);
+
+    size_t tx_len = file_len + 1;
+
+    memset(rx_buf, 0, tx_len);
+
     struct spi_ioc_transfer tr = {
         .tx_buf = (unsigned long)tx_buf,
         .rx_buf = (unsigned long)rx_buf,
@@ -81,18 +121,38 @@ int main(int argc, char *argv[])
         perror("SPI_IOC_MESSAGE");
         return 1;
     }
+    printf("TX:"); for (int i = 0; i < tx_len; i++) printf(" %02X", tx_buf[i]); printf("\n");
 
     printf("Configuration load complete.\n");
+
+	// Send cmd = 1 to comfigure baudx8 for efpga confgs eventaul use
+
+	printf("CMD=1\n");
+    tx5[0] = 0x01;
+
+    counter = 625 + (8<<16); // 9600 in baudx8
+
+    tx5[1] = (counter >> 24) & 0xff;
+    tx5[2] = (counter >> 16) & 0xff;
+    tx5[3] = (counter >>  8) & 0xff;
+    tx5[4] = (counter >>  0) & 0xff;
+
+    memset(rx5, 0, sizeof(rx5));
+
+    if (ioctl(fd, SPI_IOC_MESSAGE(1), &tr5) < 1) {
+    	perror("SPI_IOC_MESSAGE");
+        return 1;
+    } 
+    printf("TX:"); for (int i = 0; i < 5; i++) printf(" %02X", tx5[i]);
+    printf("    RX:"); for (int i = 0; i < 5; i++) printf(" %02X", rx5[i]); printf("\n");
 
     //
     // Forever send CMD=2 plus four data bytes
     //
-    uint8_t tx5[5];
-    uint8_t rx5[5];
 
     tx5[0] = 0x02;
 
-    uint32_t counter = 0;
+    counter = 0;
 
     while (1) {
 
@@ -103,27 +163,16 @@ int main(int argc, char *argv[])
 
         memset(rx5, 0, sizeof(rx5));
 
-        struct spi_ioc_transfer tr5 = {
-            .tx_buf = (unsigned long)tx5,
-            .rx_buf = (unsigned long)rx5,
-            .len = 5,
-            .speed_hz = speed,
-            .bits_per_word = bits,
-            .delay_usecs = 0,
-        };
-
         if (ioctl(fd, SPI_IOC_MESSAGE(1), &tr5) < 1) {
             perror("SPI_IOC_MESSAGE");
             break;
         }
 
-        printf("TX:");
-        for (int i = 0; i < 5; i++)
-            printf(" %02X", tx5[i]);
+        printf("TX:"); for (int i = 0; i < 5; i++) printf(" %02X", tx5[i]);
+        printf("    RX:"); for (int i = 0; i < 5; i++) printf(" %02X", rx5[i]);
 
-        printf("    RX:");
-        for (int i = 0; i < 5; i++)
-            printf(" %02X", rx5[i]);
+		if( rx5[4] & 1 ) 
+			printf("> %c <", rx5[3] );
 
         printf("\n");
 
