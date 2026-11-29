@@ -12,6 +12,10 @@ module tt_um_fpga_io(
     input  wire [7:0] uio_in,   // IOs: Input path
     output wire [7:0] uio_out,  // IOs: Output path
     output wire [7:0] uio_oe,   // IOs: Enable path (active high: 0=input, 1=output)
+`ifdef __ALTERA_STD__
+	 output wire [31:0] fpga_probe,
+	 output wire [3:0]  spi_probe,
+`endif
     input  wire       ena,      // always 1 when the design is powered, so you can ignore it
     input  wire       clk,      // clock
     input  wire       rst_n     // reset_n - low to reset
@@ -124,7 +128,7 @@ module tt_um_fpga_io(
 	always @(posedge clk) begin
 		filt_clk <= ( !rst_n ) ? 0 : ( spi_cc[8] && spi_cc[5] ) ? 1 : ( !spi_cc[8] && !spi_cc[5] ) ? 0 : filt_clk;
 		filt_ncs <= ( !rst_n ) ? 0 : ( spi_cc[7] && spi_cc[4] ) ? 1 : ( !spi_cc[7] && !spi_cc[4] ) ? 0 : filt_ncs;
-		filt_mosi<= ( !rst_n ) ? 0 : ( spi_cc[6] && spi_cc[3] ) ? 1 : ( !spi_cc[8] && !spi_cc[3] ) ? 0 : filt_mosi;
+		filt_mosi<= ( !rst_n ) ? 0 : ( spi_cc[6] && spi_cc[3] ) ? 1 : ( !spi_cc[6] && !spi_cc[3] ) ? 0 : filt_mosi;
 	end
 
 	// detect rising, falling spi clk edges
@@ -137,7 +141,7 @@ module tt_um_fpga_io(
 	// Bit counter count active bits
 	reg [15:0] spi_bitcount;
 	always @(posedge clk)
-		spi_bitcount <= ( !rst_n ) ? 0 : ( !clk_rise ) ? spi_bitcount : ( !filt_ncs ) ? spi_bitcount + 1 : 0;
+		spi_bitcount <= ( !rst_n ) ? 0 : ( filt_ncs ) ? 0 : ( clk_rise ) ? spi_bitcount + 1 : spi_bitcount;
 	
 
 	// First byte is CMD (msb first)
@@ -170,18 +174,15 @@ module tt_um_fpga_io(
 	wire we_pwm; // laod data into ratio pwm
 	wire we_fabric; // load fabric data iin reg
 	wire re_fabric; // fabic data out reg will be registered based on en=rd
-	reg nrst_config;
 
 	assign we_config 	= ( byte_strobe && cmd_data == 8'h00 && spi_bitcount >= 40 && spi_bitcount[4:0] == 8) ? 1'b1 : 1'b0;
 	assign we_pwm 		= ( byte_strobe && cmd_data == 8'h01 && spi_bitcount == 40 ) ? 1'b1 : 1'b0;
 	assign we_fabric 	= ( byte_strobe && cmd_data == 8'h02 && spi_bitcount == 40 ) ? 1'b1 : 1'b0;
-	assign re_fabric    = ( byte_strobe && cmd_data == 8'd02 && spi_bitcount == 8  ) ? 1'b1 : 1'b0;
+	assign re_fabric  = ( byte_strobe && cmd_data == 8'd02 && spi_bitcount == 8  ) ? 1'b1 : 1'b0;
 
-	always @(posedge clk) 
-		nrst_config	<= 	( !rst_n ) ? 1 : // normally in run mode (config held in reset)
-						( cmd_data == 8'h00 && spi_bitcount == 16 && byte_strobe ) ? 1'b0: // at start of config take it out of reset momentarirly
-						( spi_bitcount == 0 && config_strobe ) ? 1'b1 : nrst_config;// after config put efpga into run mode
-
+`ifdef __ALTERA_STD__
+	assign spi_probe = { clk_rise, filt_mosi, cmd_data == 8'h01, filt_clk };
+`endif
 
 	//////////////////////////////////////////////////
 	// eFPGA config interface
@@ -204,8 +205,11 @@ module tt_um_fpga_io(
 	wire pwm;
 	reg [15:0] num, den;
 	always @(posedge clk)
-		{ num, den } <= ( !rst_n ) ? { 16'd1, 16'd4 } : ( we_pwm ) ? wdata : { num, den };
+		{ num, den } <= ( !rst_n ) ? { 16'd0, 16'd0 } : ( we_pwm ) ? wdata : { num, den };
 	recip_pwm #( 16 ) i_pwm0 ( clk, !rst_n, num, den, pwm );
+`ifdef __ALTERA_STD__
+	assign fpga_probe = { num, den };
+`endif
 
 	//////////////////////////////////////////////////
 	// Efabric input and outptu regs and mailbox.
