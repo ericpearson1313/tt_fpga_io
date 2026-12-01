@@ -76,16 +76,10 @@ module efpga_chip
 	logic 		scl_oe		;
 	logic 		scl_out		;
 	
-
-	
 	// Trisate spi Miso pin directly by 
 	logic ttmiso_out, ttmiso_oe;
 	ioe_pad i_miso( .din(ttmiso_out),.dout(),.oe(ttmiso_oe),.pad_io(ttspi_miso));
 
-	// Loopback Tx from Rx;
-	
-	assign tx232 = rx232;
-	
 	// infrsastrustion keypad
 	logic [4:0] key; // keypad, bit 4 indicates pressed
 	
@@ -201,6 +195,7 @@ module efpga_chip
 	assign ttmiso_out = uio_out[7];
 	assign ttmiso_oe  = uio_oe[7];
 	assign uio_in = { 1'b0, ttspi_mosi, ttspi_ncs, ttspi_clk, 3'b000, rx232 };
+	assign tx232 = uio_out[1];
 	assign ui_in  = { 8'h00 }; // unused?
 	assign anain[8:1] = ~uio_out[7:0]; // connect teh efpga LED outputs, active high to active low out inversion
 	
