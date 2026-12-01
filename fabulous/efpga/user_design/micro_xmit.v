@@ -42,7 +42,7 @@ module micro_uart(
 	reg busy;
 	assign port_dout[31:2] = 0;
 	assign port_dout[1]    = busy;
-	assign port_dout[0]    = 0;
+	assign port_dout[0]    = 1; // WE for write thru
 
 
 	always @(posedge clk)
