@@ -178,7 +178,7 @@ module tt_um_fpga_io(
 	wire re_fabric; // fabic data out rA eg will be registered based on en=rd
 	
 	assign we_config 	= ( byte_strobe && cmd_data == 8'h00 && spi_bitcount >= 40 && spi_bitcount[4:0] == 8) ? 1'b1 : 1'b0;
-	assign rst_config	= ( byte_strobe && cmd_data == 8'h00 && spi_bitcount >=  8 && spi_bitcount < 16) ? 1'b1 : 1'b0;
+	assign rst_config	= ( cmd_data == 8'h00 && spi_bitcount >=  8 && spi_bitcount < 16) ? 1'b1 : 1'b0;
 	assign we_pwm 		= ( byte_strobe && cmd_data == 8'h01 && spi_bitcount == 40 ) ? 1'b1 : 1'b0;
 	assign we_fabric 	= ( byte_strobe && cmd_data == 8'h02 && spi_bitcount == 40 ) ? 1'b1 : 1'b0;
 	assign re_fabric  = ( byte_strobe && cmd_data == 8'd02 && spi_bitcount == 8  ) ? 1'b1 : 1'b0;
