@@ -30,6 +30,9 @@ derive_clock_uncertainty
 #Fpga fabric
 set_false_path -through [get_pins i_core/i_efpga/*]
 
+#Rs232 output monitor input
+set_false_path -to [get_registers txcc[0]]
+
 #Ignore paths from base clock clk[1] to video clocks clk[3], clk[4] for now
 set_false_path -from [get_clocks {_spll|altpll_component|auto_generated|pll1|clk[0]}] -to [get_clocks {_spll|altpll_component|auto_generated|pll1|clk[3]}]
 set_false_path -from [get_clocks {_spll|altpll_component|auto_generated|pll1|clk[0]}] -to [get_clocks {_spll|altpll_component|auto_generated|pll1|clk[4]}]
