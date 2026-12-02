@@ -60,11 +60,10 @@ module micro_uart(
 	always @(posedge clk)
     	sreg <= ( reset) ? 0 :
 			     ( swap && valid ) ? port_din[15:8] : sreg;
-             	 //( baudx8 && !count[6] && count[2:0] == 3'b111 ) ? { 1'b0, sreg[7:1] } : sreg;
 
 	//always @(posedge clk)
-    assign	tx = 	( count[6:3] == 4'b1111 ) ? 1'b0 : // start bit
-          		( !count[6] ) ? sreg[~count[2:0]] : 1'b1;
+    assign	tx =( count[6:3] == 4'b1111 ) ? 1'b0 : // start bit
+          		( !count[6] ) ? sreg[count[2:0]] : 1'b1;
 	
 endmodule
 
