@@ -280,6 +280,48 @@ module efpga_chip
 	always @(posedge clk) 
 		rx_string <= ( rx_strobe ) ? { rx_string[1:15], rx_data } : rx_string;
 	
+  	////////////////////////
+	// Bus Monitor: Rs232 TX
+  	////////////////////////
+
+	// we'll use the micro_uart and a baud rate generator
+	logic [31:0]tx_fpga_dout;
+	logic [7:0] tx_data;
+	logic [7:0] tx_strobe;
+
+	// CC the rx
+	logic [1:0] txcc;
+	always @(posedge clk) 
+		txcc <= { txcc[0], tx232 };
+	
+	// Filter cc input with 8xbaud
+	logic [1:0] txin;
+	always @(posedge clk) 
+		txin <= ( baudx8 ) ? { txin[0], txcc[1] } : txin;
+	logic txf;
+	always @(posedge clk) 
+		txf <= ( baudx8 && txin == 2'b00 ) ? 1'b0 : ( baudx8 && txin == 2'b11 ) ? 1'b1 : txf;
+	
+	// The micro uart
+  	micro_uart i_uart_tx (
+    	.clk( clk ),
+    	.io_in(  { 3'b000, txf } ),
+    	.io_out(  ),
+    	.io_oeb(  ),
+		// emulation only I/O
+      //.reset    ( !rst_n ),
+      .port_din( { baudx8, 31'b0 } ),
+    	.port_dout( tx_fpga_dout )
+	);	
+	
+	assign tx_data   = tx_fpga_dout[15:8];
+	assign tx_strobe = tx_fpga_dout[0];
+	
+	logic [0:15][7:0] tx_string; // last 10 chars will be displayed on HDMI overlay
+	
+	always @(posedge clk) 
+		tx_string <= ( tx_strobe ) ? { tx_string[1:15], tx_data } : tx_string;
+
 	
   	/////////////////////
 	// Bus Monitor: SPI
@@ -370,8 +412,8 @@ module efpga_chip
 	// Fast scope Inputs
 	assign fast_clk = clk_out; //(6mhz)
 	assign fast_cs = ~ttspi_ncs; // triggered on rising edge
-	//assign fast_data = { ttmiso_out, ttspi_mosi, /*ttspi_ncs*/, ttmiso_oe, ttspi_clk }; //fast_data
-	assign fast_data = spi_probe;
+	assign fast_data = { ttmiso_out & ttmiso_oe, ttspi_mosi, ttspi_ncs, ttspi_clk }; //probe max10 spi pins only
+	//assign fast_data = spi_probe;
 	
 	/////////////////////////////////
 	////
@@ -979,11 +1021,11 @@ module efpga_chip
 	
 	// Port Names
 	logic [5:0] in_str;
-   string_overlay #(.LEN(9)) _in0 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .ascii_char(ascii_char), .x('h45),.y('h01), .out( in_str[0]), .str("RS232 mon") );
+   string_overlay #(.LEN(10)) _in0 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .ascii_char(ascii_char), .x('h45),.y('h01), .out( in_str[0]), .str("Rx232 mon") );
 	string_overlay #(.LEN(16)) _in1 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .ascii_char(ascii_char), .x('h45),.y('h03), .out( in_str[1]), .str(rx_string) );
-	string_overlay #(.LEN(5)) _in2 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .ascii_char(ascii_char), .x('h45),.y('h05), .out( in_str[2]), .str("probe") );
-	//string_overlay #(.LEN(4)) _in3 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .ascii_char(ascii_char), .x('h45),.y('h07), .out( in_str[3]), .str("fpga") );
-	//string_overlay #(.LEN(5)) _in4 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .ascii_char(ascii_char), .x('h45),.y('h09), .out( in_str[4]), .str("fpga2") );
+	string_overlay #(.LEN( 5)) _in2 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .ascii_char(ascii_char), .x('h45),.y('h05), .out( in_str[2]), .str("probe") );
+	string_overlay #(.LEN(10)) _in3 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .ascii_char(ascii_char), .x('h60),.y('h01), .out( in_str[3]), .str("Tx232 mon") );
+	string_overlay #(.LEN(16)) _in4 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .ascii_char(ascii_char), .x('h60),.y('h03), .out( in_str[4]), .str(tx_string) );
 	//string_overlay #(.LEN(5)) _in5 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .ascii_char(ascii_char), .x('h45),.y('h0B), .out( in_str[5]), .str("fpga3") );
 	
 	// 12bit hex overlays(4)
