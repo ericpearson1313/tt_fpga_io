@@ -63,7 +63,7 @@ module micro_uart(
 
 	//always @(posedge clk)
     assign	tx =( count[6:3] == 4'b1111 ) ? 1'b0 : // start bit
-          		( !count[6] ) ? sreg[count[2:0]] : 1'b1;
+          		( !count[6] ) ? sreg[count[5:3]] : 1'b1;
 	
 endmodule
 
