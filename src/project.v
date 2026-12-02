@@ -43,6 +43,7 @@ module tt_um_fpga_io(
 	assign uo_out[7:1] = efpga_led[7:1]; // run_led
 	
   	//Config related ports on fpga
+	wire config_rst_n;
   	wire config_strobe;
   	wire [31:0] config_data;
 
@@ -93,7 +94,7 @@ module tt_um_fpga_io(
         .T_top			( uio_oeb[3:0] ),
         // System
         .CLK			( clk ),
-        .resetn			( rst_n ), // not sure if we have to reset each time we config???
+        .resetn			( config_rst_n ), // reset before config
 		// Parallel config (Use this)
         .SelfWriteStrobe( config_strobe ),
         .SelfWriteData	( config_data ),
@@ -171,11 +172,13 @@ module tt_um_fpga_io(
 	// re_fabric before first bit of 2nd byte (ready to shift out) where cmd == 2
     // we_config immediately after last bit of 5th, and 5th+N*4th 
 	wire we_config; // write a config word
+	wire rst_config; // Reset teh config
 	wire we_pwm; // laod data into ratio pwm
 	wire we_fabric; // load fabric data iin reg
-	wire re_fabric; // fabic data out reg will be registered based on en=rd
-
+	wire re_fabric; // fabic data out rA eg will be registered based on en=rd
+	
 	assign we_config 	= ( byte_strobe && cmd_data == 8'h00 && spi_bitcount >= 40 && spi_bitcount[4:0] == 8) ? 1'b1 : 1'b0;
+	assign rst_config	= ( byte_strobe && cmd_data == 8'h00 && spi_bitcount >=  8 && spi_bitcount < 16) ? 1'b1 : 1'b0;
 	assign we_pwm 		= ( byte_strobe && cmd_data == 8'h01 && spi_bitcount == 40 ) ? 1'b1 : 1'b0;
 	assign we_fabric 	= ( byte_strobe && cmd_data == 8'h02 && spi_bitcount == 40 ) ? 1'b1 : 1'b0;
 	assign re_fabric  = ( byte_strobe && cmd_data == 8'd02 && spi_bitcount == 8  ) ? 1'b1 : 1'b0;
@@ -191,13 +194,19 @@ module tt_um_fpga_io(
 	always @(posedge clk) 
 		config_reg <= ( !rst_n ) ? 0 : ( we_config ) ? wdata : config_reg;
 	assign config_data = config_reg; 
-	reg [3:0] cyc_cnt, cyc_stb;
+	reg [3:0] cyc_cnt;
+	reg cyc_stb;
 	always @(posedge clk) 
 		cyc_cnt <= ( !rst_n ) ? 0 : ( we_config ) ? 1 : ( cyc_cnt != 0 ) ? cyc_cnt + 1 : cyc_cnt; // 16 cycle seqence
 	always @(posedge clk) 
 		cyc_stb <= ( cyc_cnt == 4'd8 ) ? 1'b1 : 1'b0;
-	assign config_strobe = cyc_stb; // 8 cycles of setup, and 8 cycle strobe for any slow latches.
+	assign config_strobe = cyc_stb;
 
+	reg cyc_rst_n;
+	always @(posedge clk) 
+		cyc_rst_n <= ( !rst_n || rst_config ) ? 1'b0 : 1'b1; // reset before config
+	assign config_rst_n = cyc_rst_n;
+		
 	//////////////////////////////////////////////////
 	// Itegrate a ratio pwm writable register
 	//////////////////////////////////////////////////
