@@ -14,8 +14,8 @@
 int main(int argc, char *argv[])
 {
     const char *spi_dev = "/dev/spidev0.0";
-    const char *file_name = "../fabulous/efpga/user_design/micro_uart.bin";
-    //const char *file_name = "../fabulous/efpga/user_design/micro_xmit.bin";
+    //const char *file_name = "../fabulous/efpga/user_design/micro_uart.bin";
+    const char *file_name = "../fabulous/efpga/user_design/micro_xmit.bin";
 
     uint8_t mode = SPI_MODE_0;
     uint8_t bits = 8;
@@ -147,6 +147,27 @@ int main(int argc, char *argv[])
     printf("TX:"); for (int i = 0; i < 5; i++) printf(" %02X", tx5[i]);
     printf("    RX:"); for (int i = 0; i < 5; i++) printf(" %02X", rx5[i]); printf("\n");
 
+	// Send cmd = 2 to de-assert FPGAs reset
+
+	printf("CMD=2\n");
+    tx5[0] = 2;
+
+    counter = 0; // release reset
+
+    tx5[1] = (counter >> 24) & 0xff;
+    tx5[2] = (counter >> 16) & 0xff;
+    tx5[3] = (counter >>  8) & 0xff;
+    tx5[4] = (counter >>  0) & 0xff;
+
+    memset(rx5, 0, sizeof(rx5));
+
+    if (ioctl(fd, SPI_IOC_MESSAGE(1), &tr5) < 1) {
+    	perror("SPI_IOC_MESSAGE");
+        return 1;
+    }
+    printf("TX:"); for (int i = 0; i < 5; i++) printf(" %02X", tx5[i]);
+    printf("    RX:"); for (int i = 0; i < 5; i++) printf(" %02X", rx5[i]); printf("\n");
+
     //
     // Transmit Stdin (CMD-2) to talk to fabric user design.
     //
@@ -164,28 +185,6 @@ int main(int argc, char *argv[])
 		
 		printf("Char: %c\n", in_char );
 
-
-		// write 0 & read until we see ready = rx5[1] == 1
-		
-		int ready;
-		ready = 0;
-		while( !ready ) {
-			printf("R");
-        	tx5[1] = 0;
-        	tx5[2] = 0;
-        	tx5[3] = 0;
-        	tx5[4] = 0;
-        	memset(rx5, 0, sizeof(rx5));
-        	if (ioctl(fd, SPI_IOC_MESSAGE(1), &tr5) < 1) {
-            	perror("SPI_IOC_MESSAGE");
-        	}
-    printf("TX:"); for (int i = 0; i < 5; i++) printf(" %02X", tx5[i]);
-    printf("    RX:"); for (int i = 0; i < 5; i++) printf(" %02X", rx5[i]); printf("\n");
-			ready = rx5[4] & 2;
-			if( !ready ) usleep(100000); // slow down polling for now
-		}
-		printf("Ready seen\n");
-
 		// then write with rx4 = tx_char, and tx5[1] = valid = 1;
 
 			printf("Tx %c\n", in_char);
@@ -199,6 +198,29 @@ int main(int argc, char *argv[])
         	}
     printf("TX:"); for (int i = 0; i < 5; i++) printf(" %02X", tx5[i]);
     printf("    RX:"); for (int i = 0; i < 5; i++) printf(" %02X", rx5[i]); printf("\n");
+
+
+		// write 0 & read while we see busy =  rx5[1] == 1
+		
+		int busy;
+		busy = 1;
+		while( busy ) {
+			printf("R");
+        	tx5[1] = 0;
+        	tx5[2] = 0;
+        	tx5[3] = 0;
+        	tx5[4] = 0;
+        	memset(rx5, 0, sizeof(rx5));
+        	if (ioctl(fd, SPI_IOC_MESSAGE(1), &tr5) < 1) {
+            	perror("SPI_IOC_MESSAGE");
+        	}
+    printf("TX:"); for (int i = 0; i < 5; i++) printf(" %02X", tx5[i]);
+    printf("    RX:"); for (int i = 0; i < 5; i++) printf(" %02X", rx5[i]); printf("\n");
+			busy = rx5[4] & 2;
+			if( busy ) usleep(100000); // slow down polling for now
+		}
+		printf("Ready seen\n");
+
 		
 		printf("Transmit donen");
 
