@@ -68,7 +68,7 @@ module tt_um_fpga_io(
    	wire [31:0] efpga_din, efpga_dout;
 	wire [7:0] efpga_config; 
 
-`define EMU_UART
+//`define EMU_UART
 `ifdef EMU_UART
   	micro_uart i_uart (
     	.clk(clk),
