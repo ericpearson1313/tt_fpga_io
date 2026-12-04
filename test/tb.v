@@ -86,7 +86,7 @@ module tb ();
 		spi_ncs = 1;
 		spi_mosi = 0;
 		en_rs232 = 0;
-    	fd = $fopen("../fabulous/efpga/user_design/micro_uart.bin", "rb");
+    	fd = $fopen("../fabulous/efpga2/user_design/micro_uart.bin", "rb");
     	if (fd == 0) begin
         	$display("ERROR: Cannot open file");
         	$finish;
