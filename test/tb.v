@@ -169,6 +169,33 @@ module tb ();
 			@(negedge spi_clk);
 
 		////////////////////////
+		// Send the CMD=2;
+		////////////////////////
+		// de-Assert bit 30 on fpga fabric input port, 
+		// brings user design out of reset
+
+		spi_mosi = 0;
+		spi_ncs  = 0;
+
+		ch = 2; // cmd byte
+		for( ii = 7; ii >= 0; ii = ii - 1 ) begin // msb first
+			spi_mosi = ch[ii];
+			@(negedge spi_clk);
+		end
+
+		ch = 32'h0000_0000; // clear reset
+		for( ii = 31; ii >= 0; ii = ii - 1 ) begin // msb first
+			spi_mosi = ch[ii];
+			@(negedge spi_clk);
+		end
+
+		spi_mosi = 0;
+		spi_ncs  = 1;
+		// wait 10 spi clks idle
+		for( ii = 0; ii < 8; ii = ii + 1 ) // First byte 00
+			@(negedge spi_clk);
+
+		////////////////////////
 		// Send the CMD=1;
 		////////////////////////
 

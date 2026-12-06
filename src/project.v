@@ -214,7 +214,7 @@ module tt_um_fpga_io(
 	wire pwm;
 	reg [15:0] num, den;
 	always @(posedge clk)
-		{ num, den } <= ( !rst_n ) ? { 16'd0, 16'd0 } : ( we_pwm ) ? wdata : { num, den };
+		{ num, den } <= ( !rst_n ) ? { 16'd0, 16'd1 } : ( we_pwm ) ? wdata : { num, den };
 	recip_pwm #( 16 ) i_pwm0 ( clk, !rst_n, num, den, pwm );
 `ifdef __ALTERA_STD__
 	assign fpga_probe = { num, den };
