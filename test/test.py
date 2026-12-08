@@ -19,7 +19,6 @@ async def test_project(dut):
     dut.ena.value = 1
     dut.ui_in.value = 0
     dut.uio_in.value = 0
-    dut.dummy.value = 0
     dut.rst_n.value = 0
     await ClockCycles(dut.clk, 10)
     dut.rst_n.value = 1
@@ -40,7 +39,7 @@ async def test_project(dut):
     # Keep testing the module by changing the input values, waiting for
     # one or more clock cycles, and asserting the expected output values.
 
-    await ClockCycles(dut.clk, 75000 )
+    await ClockCycles(dut.clk, 50000 )
 
     # the TB contains the test logic
     assert dut.test_pass.value == 1
