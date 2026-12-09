@@ -51,6 +51,6 @@ async def test_project(dut):
     await ClockCycles(dut.clk, 75000 )
 
     # the TB contains the test logic
-    if GL_MODE:
+    if not GL_MODE:
         assert dut.test_pass.value == 1
     assert dut.rx.value == dut.tx.value
