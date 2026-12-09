@@ -24,6 +24,9 @@ module tb ();
   wire [7:0] uio_oe;
 
   reg rs232;
+  wire rx, tx;
+  assign rx = rs232;
+  assign tx = uio_out[1];
   reg spi_clk, spi_ncs, spi_mosi;
   wire spi_miso;
 	wire dummy;

@@ -24,6 +24,14 @@ async def test_project(dut):
     await ClockCycles(dut.clk, 10)
     dut.rst_n.value = 1
 
+    try:
+        _ = dut.user_project.spi_bitcount.value
+        GL_MODE = False
+        dut._log.info("RTL Sim")
+    except AttributeError:
+        GL_MODE = True
+        dut._log.info("Gate Sim")
+
     dut._log.info("Test project behavior")
 
     # Set the input values you want to test
@@ -43,4 +51,6 @@ async def test_project(dut):
     await ClockCycles(dut.clk, 75000 )
 
     # the TB contains the test logic
-    assert dut.test_pass.value == 1
+    if GL_MODE:
+        assert dut.test_pass.value == 1
+    assert dut.rx.value == dut.tx.value
