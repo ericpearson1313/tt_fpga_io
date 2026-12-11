@@ -43,7 +43,7 @@ module bram	#(
         parameter IN_REG = 1'b0,
         parameter OUT_REG = 1'b0,
         localparam DEV_HEIGHT = 2,
-        localparam BRAM_X = 3,
+        localparam BRAM_X = 5,
     ) (
         input clk,
         input [7:0] waddr, raddr, cfg,
