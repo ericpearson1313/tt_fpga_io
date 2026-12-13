@@ -1,4 +1,5 @@
 import os
+from typing import List
 from librelane.steps import Step, OpenROADStep
 from librelane.flows import Flow
 from librelane.config import Variable
@@ -11,7 +12,7 @@ class PreGlobalPlacementHook(OpenROADStep):
     config_vars = OpenROADStep.config_vars + [
         Variable(
             "PRE_GPL_TCL_SCRIPT",
-            str,
+            List[str],
             "Path to custom OpenROAD Tcl script run before Global Placement",
         ),
     ]
