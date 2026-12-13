@@ -1,5 +1,8 @@
 puts "=== HELLO FROM PRE-GLOBAL PLACEMENT HOOK ==="
-
+ 
+# Load standard-cell Liberty models and link the OpenSTA network so get_nets/get_pins work
+read_liberty [lindex $::env(LIB_SYNTH) 0]
+link_design $::env(DESIGN_NAME)
 
 # Only the net names surive the flow and flatenning
 # LUT_flop will find 8 nets per FAB Tile the outptu of the 8 flops driving them
@@ -21,4 +24,3 @@ puts "Matched Cell counts : [llength $matched_cells]"
 
 
 puts "=== END PRE-GLOBAL PLACEMENT HOOK ==="
-
