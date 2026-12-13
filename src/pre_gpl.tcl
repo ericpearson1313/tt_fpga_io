@@ -1,5 +1,8 @@
 puts "=== HELLO FROM PRE-GLOBAL PLACEMENT HOOK ==="
 
+# Load the incoming OpenDB database from the previous step
+read_db $::env(CURRENT_ODB)
+
 # Only the net names surive the flow and flatenning
 # LUT_flop will find 8 nets per FAB Tile the outptu of the 8 flops driving them
 
@@ -38,5 +41,8 @@ puts "Matched Cell counts : [llength $matched_cells]"
 foreach c [lrange $matched_cells 0 9] {
     puts "  Sample cell: $c"
 }
+
+# Save the OpenDB database for GlobalPlacement
+write_db $::env(SAVE_ODB)
 
 puts "=== END PRE-GLOBAL PLACEMENT HOOK ==="
