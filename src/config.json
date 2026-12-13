@@ -40,13 +40,6 @@
   "//": "Configuration docs: https://librelane.readthedocs.io/en/latest/reference/configuration.html",
 
   "//": "Hook into flow before global placement html",
-  "meta": {
-    "version": 2,
-    "flow": "Classic",
-    "substituting_steps": {
-      "-OpenROAD.GlobalPlacement": "Project.PreGlobalPlacementHook"
-    }
-  },
   "PRE_GPL_TCL_SCRIPT": "dir::pre_gpl.tcl",
 
   "//": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
