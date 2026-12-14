@@ -3,11 +3,15 @@ from typing import List
 from librelane.steps import Step, OpenROADStep
 from librelane.flows import Flow
 from librelane.config import Variable
+from librelane.state import DesignFormat
 
 @Step.factory.register()
 class PreGlobalPlacementHook(OpenROADStep):
     id = "Project.PreGlobalPlacementHook"
     name = "Pre-Global Placement Hook"
+
+    inputs = [DesignFormat.ODB]
+    outputs = [DesignFormat.ODB]
 
     config_vars = OpenROADStep.config_vars + [
         Variable(
