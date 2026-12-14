@@ -1,5 +1,10 @@
 puts "=== HELLO FROM PRE-GLOBAL PLACEMENT HOOK ==="
 
+# Load LibreLane-generated environment variables (_env.tcl) if present in step directory
+if {[file exists _env.tcl]} {
+    source _env.tcl
+}
+
 # Load the incoming OpenDB database from the previous step
 read_db $::env(CURRENT_ODB)
 
