@@ -1,37 +1,19 @@
 import os
-from typing import List
-from librelane.steps import Step, OpenROADStep
+from librelane.steps import Step
+from librelane.steps.odb import OdbpyStep
 from librelane.flows import Flow
-from librelane.config import Variable
-from librelane.state import DesignFormat
 
 @Step.factory.register()
-class PreGlobalPlacementHook(OpenROADStep):
+class PreGlobalPlacementHook(OdbpyStep):
     id = "Project.PreGlobalPlacementHook"
     name = "Pre-Global Placement Hook"
 
-    inputs = [DesignFormat.ODB]
-    outputs = [DesignFormat.ODB]
-
-    config_vars = OpenROADStep.config_vars + [
-        Variable(
-            "PRE_GPL_TCL_SCRIPT",
-            List[str],
-            "Path to custom OpenROAD Tcl script run before Global Placement",
-        ),
-    ]
-
     def get_script_path(self):
-        script = self.config["PRE_GPL_TCL_SCRIPT"]
-        if isinstance(script, list):
-            script = script[0]
-        return os.path.abspath(str(script))
-
-    def prepare_env(self, env, state):
-        env = super().prepare_env(env, state)
-        env["CURRENT_ODB"] = str(state[DesignFormat.ODB])
-        env["SAVE_ODB"] = os.path.join(self.step_dir, f"{self.config['DESIGN_NAME']}.odb")
-        return env
+        return os.path.join(
+            os.path.dirname(os.path.abspath(__file__)),
+            "src",
+            "pre_gpl.py",
+        )
 
 # Automatically inject PreGlobalPlacementHook right before OpenROAD.GlobalPlacement
 # in the Classic flow without requiring "meta": {"version": 2} in config.json
