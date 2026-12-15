@@ -1,4 +1,3 @@
-import odb
 import click
 from reader import click_odb
 
@@ -6,9 +5,9 @@ from reader import click_odb
 COLS = 4
 ROWS = 2
 SPI_LEFT_MARGIN_FRAC = 0.15  # Reserve left 15% of core width for SPI & IO pins
-BOX_W_UM = 30.0             # Width of each SUGGESTED region (um)
-BOX_H_UM = 30.0             # Height of each SUGGESTED region (um)
-
+SUB_COLS = 4                 # Spread the 8 flops in a 4x2 sub-grid inside each tile
+SUB_ROWS = 2
+SUB_SPACING_UM = 45.0        # ~45 um spacing between flops inside a tile
 
 @click.command()
 @click_odb
@@ -17,28 +16,21 @@ def cli(reader):
     block = reader.block
     dbu = block.getDbUnitsPerMicron()
 
-    # Query usable core bounding box (in DBU)
     core = block.getCoreArea()
     core_x1, core_y1 = core.xMin(), core.yMin()
     core_x2, core_y2 = core.xMax(), core.yMax()
 
-    total_w = core_x2 - core_x1
-    total_h = core_y2 - core_y1
+    # Exact CoreSite pitch (480 x 3780 DBU on IHP SG13CMOS5L)
+    rows = block.getRows()
+    site_w = rows[0].getSite().getWidth() if rows else int(0.48 * dbu)
+    site_h = rows[0].getSite().getHeight() if rows else int(3.78 * dbu)
 
-    fab_x1 = core_x1 + int(total_w * SPI_LEFT_MARGIN_FRAC)
-    fab_w = core_x2 - fab_x1
+    fab_x1 = core_x1 + int((core_x2 - core_x1) * SPI_LEFT_MARGIN_FRAC)
+    cell_w = (core_x2 - fab_x1) / COLS
+    cell_h = (core_y2 - core_y1) / ROWS
+    step_dbu = int(SUB_SPACING_UM * dbu)
 
-    cell_w = fab_w / COLS
-    cell_h = total_h / ROWS
-    half_box_w = int((BOX_W_UM * dbu) / 2.0)
-    half_box_h = int((BOX_H_UM * dbu) / 2.0)
-
-    print(
-        f"Core Area (um): X=[{core_x1/dbu:.1f}..{core_x2/dbu:.1f}], "
-        f"Y=[{core_y1/dbu:.1f}..{core_y2/dbu:.1f}]"
-    )
-
-    total_assigned = 0
+    total_anchored = 0
 
     for x in range(1, COLS + 1):
         for y in range(1, ROWS + 1):
@@ -52,30 +44,31 @@ def cli(reader):
                         if iterm.isOutputSignal():
                             flop_insts.append(iterm.getInst())
 
-            # Center the 200x100 um SUGGESTED box inside slot (x, y)
+            flop_insts.sort(key=lambda inst: inst.getName())
+
             cx = fab_x1 + (x - 0.5) * cell_w
             cy = core_y1 + (y - 0.5) * cell_h
-            rx1, ry1 = int(cx - half_box_w), int(cy - half_box_h)
-            rx2, ry2 = int(cx + half_box_w), int(cy + half_box_h)
 
-            region = odb.dbRegion_create(block, f"region_X{x}Y{y}")
-            region.setRegionType("SUGGESTED")
-            odb.dbBox_create(region, rx1, ry1, rx2, ry2)
+            for idx, inst in enumerate(flop_insts):
+                sub_x = idx % SUB_COLS
+                sub_y = idx // SUB_COLS
+                raw_x = cx + (sub_x - (SUB_COLS - 1) / 2.0) * step_dbu
+                raw_y = cy + (sub_y - (SUB_ROWS - 1) / 2.0) * step_dbu
 
-            group = odb.dbGroup_create(region, f"group_X{x}Y{y}")
-            for inst in flop_insts:
-                group.addInst(inst)
+                px = int(core_x1 + round((raw_x - core_x1) / site_w) * site_w)
+                py = int(core_y1 + round((raw_y - core_y1) / site_h) * site_h)
 
-            total_assigned += len(flop_insts)
+                inst.setOrigin(px, py)
+                inst.setPlacementStatus("PLACED")
+
+            total_anchored += len(flop_insts)
             print(
-                f"Tile X{x}Y{y}: flops={len(flop_insts)}, "
-                f"type={region.getRegionType()}, "
-                f"box=({rx1/dbu:.1f}, {ry1/dbu:.1f})-({rx2/dbu:.1f}, {ry2/dbu:.1f}) um"
+                f"Tile X{x}Y{y}: anchored {len(flop_insts)} flops "
+                f"around ({cx/dbu:.1f}, {cy/dbu:.1f}) um"
             )
 
-    print(f"Total assigned LUT flops: {total_assigned}")
+    print(f"Total anchored LUT flops: {total_anchored}")
     print("=== END PRE-GLOBAL PLACEMENT HOOK ===")
-
 
 if __name__ == "__main__":
     cli()
