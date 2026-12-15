@@ -6,8 +6,8 @@ from reader import click_odb
 COLS = 4
 ROWS = 2
 SPI_LEFT_MARGIN_FRAC = 0.15  # Reserve left 15% of core width for SPI & IO pins
-BOX_W_UM = 200.0             # Width of each SUGGESTED region (um)
-BOX_H_UM = 100.0             # Height of each SUGGESTED region (um)
+BOX_W_UM = 30.0             # Width of each SUGGESTED region (um)
+BOX_H_UM = 30.0             # Height of each SUGGESTED region (um)
 
 
 @click.command()
