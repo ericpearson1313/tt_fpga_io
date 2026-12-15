@@ -59,7 +59,7 @@ def cli(reader):
                 py = int(core_y1 + round((raw_y - core_y1) / site_h) * site_h)
 
                 inst.setOrigin(px, py)
-                inst.setPlacementStatus("PLACED")
+                inst.setPlacementStatus("FIRM")
 
             total_anchored += len(flop_insts)
             print(
