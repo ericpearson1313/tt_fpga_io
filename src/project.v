@@ -69,13 +69,18 @@ module tt_um_fpga_io(
    	wire [31:0] efpga_din, efpga_dout;
 	wire [7:0] efpga_config; 
 
+	// Efpga uio port
+	wire [3:0] efpga_uio_in;
+	wire [3:0] efpga_uio_out;
+	wire [3:0] efpga_uio_oeb;
+
 //`define EMU_UART
 `ifdef EMU_UART
   	micro_uart i_uart (
     	.clk(clk),
-    	.io_in(  uio_in[3:0] ),
-    	.io_out( uio_out[3:0] ),
-    	.io_oeb( uio_oeb[3:0] ),
+    	.io_in(  efpga_uio_in[3:0] ),
+    	.io_out( efpga_uio_out[3:0] ),
+    	.io_oeb( efpga_uio_oeb[3:0] ),
 		// emulation only I/O
         //.reset    ( !rst_n ),
         .port_din(  efpga_din ),
@@ -90,9 +95,9 @@ module tt_um_fpga_io(
         .B_config_C		( ),
         .Config_accessC ( ),
 		// Actual I/O ports from the fabric
-        .I_top			( uio_out[3:0] ),
-        .O_top			( uio_in[3:0]  ),
-        .T_top			( uio_oeb[3:0] ),
+        .I_top			( efpga_uio_out[3:0] ),
+        .O_top			( efpga_uio_in[3:0]  ),
+        .T_top			( efpga_uio_oeb[3:0] ),
         // System
         .CLK			( clk ),
         .resetn			( config_rst_n ), // reset before config
@@ -113,6 +118,46 @@ module tt_um_fpga_io(
     	.bd0_wadr( efpga_wadr )
 	);
 `endif // EMU
+
+	
+	//////////////////////////////////////////////////
+	// Efpga I/O filters, selectable
+	//////////////////////////////////////////////////
+
+	// UIO_in Input filters
+	reg [3:0] cc0, cc1, cc2, cc3;
+	reg [3:0] uio_in_filt;
+	always @(posedge clk) begin
+		cc0 <= uio_in;
+		cc1 <= cc0;
+		cc2 <= cc1;
+		cc3 <= cc2;
+		uio_in_filt[0] <= (!rst_n) ? 0 : (cc1[0]&cc2[0]&cc3[0]) ? 1 : (!cc1[0]&!cc2[0]&!cc3[0]) ? 0 : uio_in_filt[0];
+		uio_in_filt[1] <= (!rst_n) ? 0 : (cc1[1]&cc2[1]&cc3[1]) ? 1 : (!cc1[1]&!cc2[1]&!cc3[1]) ? 0 : uio_in_filt[1];
+		uio_in_filt[2] <= (!rst_n) ? 0 : (cc1[2]&cc2[2]&cc3[2]) ? 1 : (!cc1[2]&!cc2[2]&!cc3[2]) ? 0 : uio_in_filt[2];
+		uio_in_filt[3] <= (!rst_n) ? 0 : (cc1[3]&cc2[3]&cc3[3]) ? 1 : (!cc1[3]&!cc2[3]&!cc3[3]) ? 0 : uio_in_filt[3];
+	end
+	
+	// UIO_out, oeb output registers
+	reg [3:0] uio_out_reg, uio_oeb_reg;
+	always @(posedge clk) begin
+		uio_out_reg <= ( !rst_n ) ? 0 : efpga_uio_out;
+		uio_oeb_reg <= ( !rst_n ) ? 0 : efpga_uio_oeb;
+	end
+
+	// FPGA controlled filter based on efpga_wadr[7:4]
+	assign uio_out[3] 		= ( efpga_wadr[7] ) ? uio_out_reg[3] : efpga_uio_out[3];
+	assign uio_out[2] 		= ( efpga_wadr[6] ) ? uio_out_reg[2] : efpga_uio_out[2];
+	assign uio_out[1] 		= ( efpga_wadr[5] ) ? uio_out_reg[1] : efpga_uio_out[1];
+	assign uio_out[0] 		= ( efpga_wadr[4] ) ? uio_out_reg[0] : efpga_uio_out[0];
+	assign uio_oeb[3] 		= ( efpga_wadr[7] ) ? uio_oeb_reg[3] : efpga_uio_oeb[3];
+	assign uio_oeb[2] 		= ( efpga_wadr[6] ) ? uio_oeb_reg[2] : efpga_uio_oeb[2];
+	assign uio_oeb[1] 		= ( efpga_wadr[5] ) ? uio_oeb_reg[1] : efpga_uio_oeb[1];
+	assign uio_oeb[0] 		= ( efpga_wadr[4] ) ? uio_oeb_reg[0] : efpga_uio_oeb[0];
+	assign efpga_uio_in[3] 	= ( efpga_wadr[7] ) ? uio_in_filt[3] :        uio_in[3];
+	assign efpga_uio_in[2] 	= ( efpga_wadr[6] ) ? uio_in_filt[2] :        uio_in[2];
+	assign efpga_uio_in[1] 	= ( efpga_wadr[5] ) ? uio_in_filt[1] :        uio_in[1];
+	assign efpga_uio_in[0] 	= ( efpga_wadr[4] ) ? uio_in_filt[0] :        uio_in[0];
 
 	//////////////////////////////////////////////////
 	//
