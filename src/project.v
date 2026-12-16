@@ -83,15 +83,17 @@ module tt_um_fpga_io(
 	assign efpga_led = 8'h00;
 	assign efpga_config = 8'h00;
 `else // eFPGA
+	wire [1:0] xs_uio_out, xs_uio_in, xs_uio_oeb;
+	assign xs_uio_in = 0;
   	my_eFPGA_top i_efpga (
         //External IO port (dunno what this means)
         .A_config_C		( ),
         .B_config_C		( ),
         .Config_accessC ( ),
 		// Actual I/O ports from the fabric
-        .I_top			( uio_out[3:0] ),
-        .O_top			( uio_in[3:0]  ),
-        .T_top			( uio_oeb[3:0] ),
+        .I_top			( { xs_uio_out, uio_out[3:0]} ),
+        .O_top			( { xs_uio_in,  uio_in[3:0]}  ),
+        .T_top			( { xs_uio_oeb, uio_oeb[3:0]} ),
         // System
         .CLK			( clk ),
         .resetn			( config_rst_n ), // reset before config

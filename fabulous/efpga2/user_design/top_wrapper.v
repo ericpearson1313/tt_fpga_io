@@ -3,23 +3,33 @@
 
 module top_wrapper;
 
-    wire [3:0] io_in, io_out, io_oeb;
+    wire [5:0] io_in, io_out, io_oeb;
     (* keep, BEL="X0Y1.A" *) IO_1_bidirectional_frame_config_pass io7_i (
+        .O(io_in[5]),
+        .I(io_out[5]),
+        .T(io_oeb[5])
+    );
+    (* keep, BEL="X0Y1.B" *) IO_1_bidirectional_frame_config_pass io6_i (
+        .O(io_in[4]),
+        .I(io_out[4]),
+        .T(io_oeb[4])
+    );
+    (* keep, BEL="X0Y2.A" *) IO_1_bidirectional_frame_config_pass io5_i (
         .O(io_in[3]),
         .I(io_out[3]),
         .T(io_oeb[3])
     );
-    (* keep, BEL="X0Y1.B" *) IO_1_bidirectional_frame_config_pass io6_i (
+    (* keep, BEL="X0Y2.B" *) IO_1_bidirectional_frame_config_pass io4_i (
         .O(io_in[2]),
         .I(io_out[2]),
         .T(io_oeb[2])
     );
-    (* keep, BEL="X0Y2.A" *) IO_1_bidirectional_frame_config_pass io5_i (
+    (* keep, BEL="X0Y3.A" *) IO_1_bidirectional_frame_config_pass io3_i (
         .O(io_in[1]),
         .I(io_out[1]),
         .T(io_oeb[1])
     );
-    (* keep, BEL="X0Y2.B" *) IO_1_bidirectional_frame_config_pass io4_i (
+    (* keep, BEL="X0Y3.B" *) IO_1_bidirectional_frame_config_pass io2_i (
         .O(io_in[0]),
         .I(io_out[0]),
         .T(io_oeb[0])
@@ -27,13 +37,14 @@ module top_wrapper;
 
     wire clk;
     (* keep *) Global_Clock clk_i (.CLK(clk));
+    assign io_out[5:4] = 2'b00;
+    assign io_oeb[5:4] = 2'b11;
 
-    micro_uart top_i (
-    //sequential_16bit_en top_i (
+    micro_uart top_i ( // keep at 4 bits of I/O
         .clk(clk),
-        .io_in(io_in),
-        .io_out(io_out),
-        .io_oeb(io_oeb)
+        .io_in(io_in[3:0]),
+        .io_out(io_out[3:0]),
+        .io_oeb(io_oeb[3:0])
     );
 
 endmodule
@@ -42,7 +53,7 @@ module bram	#(
         parameter LOC = 0,
         parameter IN_REG = 1'b0,
         parameter OUT_REG = 1'b0,
-        localparam DEV_HEIGHT = 2,
+        localparam DEV_HEIGHT = 3,
         localparam BRAM_X = 6,
     ) (
         input clk,

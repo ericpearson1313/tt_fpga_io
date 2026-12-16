@@ -24,3 +24,16 @@ set_io Tile_X6Y2_H Tile_X6Y2.H
 set_io Tile_X6Y2_I Tile_X6Y2.I
 set_io Tile_X6Y2_J Tile_X6Y2.J
 set_io Tile_X6Y2_K Tile_X6Y2.K
+set_io Tile_X0Y3_A Tile_X0Y3.A
+set_io Tile_X0Y3_B Tile_X0Y3.B
+set_io Tile_X6Y3_A Tile_X6Y3.A
+set_io Tile_X6Y3_B Tile_X6Y3.B
+set_io Tile_X6Y3_C Tile_X6Y3.C
+set_io Tile_X6Y3_D Tile_X6Y3.D
+set_io Tile_X6Y3_E Tile_X6Y3.E
+set_io Tile_X6Y3_F Tile_X6Y3.F
+set_io Tile_X6Y3_G Tile_X6Y3.G
+set_io Tile_X6Y3_H Tile_X6Y3.H
+set_io Tile_X6Y3_I Tile_X6Y3.I
+set_io Tile_X6Y3_J Tile_X6Y3.J
+set_io Tile_X6Y3_K Tile_X6Y3.K
