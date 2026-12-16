@@ -86,7 +86,7 @@ pinout:
   uio[1]: "gpio_1"
   uio[2]: "gpio_2"
   uio[3]: "gpio_3"
-  uio[4]: "spi_ck"	# spi_ck max < sysclk / 4;
+  uio[4]: "spi_ck" # spi_ck times 4 less than clk
   uio[5]: "spi_ncs"
   uio[6]: "spi_mosi"
   uio[7]: "spi_miso"
