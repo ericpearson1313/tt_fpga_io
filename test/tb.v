@@ -27,14 +27,15 @@ module tb ();
   wire rx, tx;
   assign rx = rs232;
   assign tx = uio_out[1];
-  reg spi_clk, spi_ncs, spi_mosi;
+  wire spi_clk;
+  reg spi_ncs, spi_mosi;
   wire spi_miso;
-	wire dummy;
+  reg  ss_spi;   // set in TB
   // Replace tt_um_example with your module name:
   tt_um_fpga_io user_project (
-      .ui_in  (ui_in),    // Dedicated inputs
+      .ui_in  ({ 7'b0 , ss_spi } ),    // Dedicated inputs
       .uo_out (uo_out),   // Dedicated outputs
-      .uio_in ({ dummy, spi_mosi, spi_ncs, spi_clk, uio_in[3:1],rs232}),   // IOs: Input path
+      .uio_in ({ 1'b0 , spi_mosi, spi_ncs, spi_clk, uio_in[3:1],rs232}),   // IOs: Input path
       .uio_out(uio_out),  // IOs: Output path
       .uio_oe (uio_oe),   // IOs: Enable path (active high: 0=input, 1=output)
       .ena    (ena),      // enable - goes high when design is selected
@@ -66,11 +67,11 @@ module tb ();
 	end
 
 
-	// SPI clock generator, free run
+	// SPI clock generator, free run or system clk :)
 	reg [1:0] spi_cnt;
 	always @(posedge clk)
 		spi_cnt <= (!rst_n) ? 0 : spi_cnt + 1;
-	assign spi_clk = spi_cnt[1];
+	assign spi_clk = ( ss_spi ) ? clk : spi_cnt[1];
 
 	// Now do the configuration flow and SPI generation
 	integer fd;
@@ -85,7 +86,15 @@ module tb ();
 	assign test_pass = ( test_string == "Test String 123\n" ) ? 1'b1 : 1'b0;
 
 
+	// Reset able test case proceedure
 	initial begin
+    	forever begin
+        	fork
+
+	// Start the behavioral test
+    begin
+		in_string = 0;
+		test_string = 0;
 		spi_ncs = 1;
 		spi_mosi = 0;
 		en_rs232 = 0;
@@ -272,5 +281,15 @@ module tb ();
 		end
 			
     end
+
+	// Will  stop and exit upon reset iassert, and restart upon de-assert
+        begin // 2nd fork branch
+        	@(negedge rst_n);
+        end
+        join_any
+        disable fork;
+        @(posedge rst_n);
+    	end
+	end
 
 endmodule

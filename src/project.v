@@ -27,7 +27,7 @@ module tt_um_fpga_io(
 	//assign uio_oe[7:4] = 0;
 
   	// List all unused inputs to prevent warnings
-  	wire _unused = &{ena, clk, rst_n, 1'b0};
+  	wire _unused = &{ena, clk, rst_n, uio_in[7], ui_in[7:1], 1'b0};
 
 	//////////////////////////////////////////////////
 	//
@@ -37,10 +37,9 @@ module tt_um_fpga_io(
 
 
 	// Output Bits connect
-	wire [7:0] efpga_led;
+	wire [7:0] efpga_radr, efpga_wadr;
 	wire config_led;
-	assign uo_out[0] = config_led;
-	assign uo_out[7:1] = efpga_led[7:1]; // run_led
+	assign uo_out[7:0] = { 3'b000, efpga_radr[7:4], config_led };
 	
   	//Config related ports on fpga
 	wire config_rst_n;
@@ -52,6 +51,8 @@ module tt_um_fpga_io(
 	wire spi_ncs;
 	wire spi_mosi;
 	wire spi_miso;
+	wire ss_spi; // if 1 spi_clk = clk 
+	assign ss_spi  = ui_in[0];
 	assign spi_clk = uio_in[4];
 	assign spi_ncs = uio_in[5];
 	assign spi_mosi= uio_in[6];
@@ -80,8 +81,8 @@ module tt_um_fpga_io(
         .port_din(  efpga_din ),
     	.port_dout( efpga_dout )
 	);
-	assign efpga_led = 8'h00;
-	assign efpga_config = 8'h00;
+	assign efpga_radr = 8'h00;
+	assign efpga_wadr = 8'h00;
 `else // eFPGA
   	my_eFPGA_top i_efpga (
         //External IO port (dunno what this means)
@@ -108,8 +109,8 @@ module tt_um_fpga_io(
 		// Backdoor
     	.bd0_din(  efpga_din  ),
     	.bd0_dout( efpga_dout ),
-    	.bd0_radr( efpga_led  ),
-    	.bd0_wadr( efpga_config )
+    	.bd0_radr( efpga_radr  ),
+    	.bd0_wadr( efpga_wadr )
 	);
 `endif // EMU
 
@@ -125,19 +126,25 @@ module tt_um_fpga_io(
 		spi_cc <= ( !rst_n ) ? 0 : { spi_cc[5:0], spi_clk, spi_ncs, spi_mosi };
 
 	// glitch filter SPI Inputs
-	reg filt_clk, filt_ncs, filt_mosi;
+	reg pfilt_clk, pfilt_ncs, pfilt_mosi;
 	always @(posedge clk) begin
-		filt_clk <= ( !rst_n ) ? 0 : ( spi_cc[8] && spi_cc[5] ) ? 1 : ( !spi_cc[8] && !spi_cc[5] ) ? 0 : filt_clk;
-		filt_ncs <= ( !rst_n ) ? 0 : ( spi_cc[7] && spi_cc[4] ) ? 1 : ( !spi_cc[7] && !spi_cc[4] ) ? 0 : filt_ncs;
-		filt_mosi<= ( !rst_n ) ? 0 : ( spi_cc[6] && spi_cc[3] ) ? 1 : ( !spi_cc[6] && !spi_cc[3] ) ? 0 : filt_mosi;
+		pfilt_clk <= ( !rst_n ) ? 0 : ( spi_cc[8] && spi_cc[5] ) ? 1 : ( !spi_cc[8] && !spi_cc[5] ) ? 0 : pfilt_clk;
+		pfilt_ncs <= ( !rst_n ) ? 0 : ( spi_cc[7] && spi_cc[4] ) ? 1 : ( !spi_cc[7] && !spi_cc[4] ) ? 0 : pfilt_ncs;
+		pfilt_mosi<= ( !rst_n ) ? 0 : ( spi_cc[6] && spi_cc[3] ) ? 1 : ( !spi_cc[6] && !spi_cc[3] ) ? 0 : pfilt_mosi;
 	end
 
-	// detect rising, falling spi clk edges
-	reg clk_rise, clk_fall; // data sampled on rise and launched on fall
+	// detect rising, spi clk edges, or always asserte if ss_spi = 1;
+	reg pclk_rise; // data sampled on rise and launched on fall
 	always @(posedge clk) begin
-		clk_fall <= ( !rst_n ) ? 0 : (  filt_clk && !spi_cc[8] && !spi_cc[5] ) ? 1 : 0;
-		clk_rise <= ( !rst_n ) ? 0 : ( !filt_clk &&  spi_cc[8] &&  spi_cc[5] ) ? 1 : 0;
+		pclk_rise <= ( !rst_n ) ? 0 : ( !pfilt_clk &&  spi_cc[8] &&  spi_cc[5] ) ? 1 : 0;
 	end
+
+	// Bypass spi input filtering when source synchronous
+	wire filt_clk, filt_ncs, filt_mosi, clk_rise;
+	assign filt_clk = ( ss_spi ) ? 1'b0 : pfilt_clk;
+	assign filt_ncs = ( ss_spi ) ? spi_ncs : pfilt_ncs;
+	assign filt_mosi= ( ss_spi ) ? spi_mosi : pfilt_mosi;
+	assign clk_rise = ( ss_spi ) ? 1'b1 : pclk_rise;
 
 	// Bit counter count active bits
 	reg [15:0] spi_bitcount;

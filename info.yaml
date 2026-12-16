@@ -62,7 +62,7 @@ project:
 # This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
 pinout:
   # Inputs
-  ui[0]: ""
+  ui[0]: "ss_spi" # if set spi_clk = system clock (source syncronous)
   ui[1]: ""
   ui[2]: ""
   ui[3]: ""
@@ -73,20 +73,20 @@ pinout:
 
   # Outputs
   uo[0]: "config_led"
-  uo[1]: "fpga_led1"
-  uo[2]: "fpga_led2"
-  uo[3]: "fpga_led3"
-  uo[4]: "fpga_led4"
-  uo[5]: "fpga_led5"
-  uo[6]: "fpga_led6"
-  uo[7]: "fpga_led7"
+  uo[1]: "fpga_led0"
+  uo[2]: "fpga_led1"
+  uo[3]: "fpga_led2"
+  uo[4]: "fpga_led3"
+  uo[5]: ""
+  uo[6]: ""
+  uo[7]: ""
 
   # Bidirectional pins
   uio[0]: "gpio_0"
   uio[1]: "gpio_1"
   uio[2]: "gpio_2"
   uio[3]: "gpio_3"
-  uio[4]: "spi_ck"
+  uio[4]: "spi_ck"	# spi_ck max < sysclk / 4;
   uio[5]: "spi_ncs"
   uio[6]: "spi_mosi"
   uio[7]: "spi_miso"
