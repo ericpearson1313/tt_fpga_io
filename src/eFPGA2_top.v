@@ -399,6 +399,7 @@ eFPGA eFPGA_inst (
     .FrameStrobe(FrameSelect)
 );
 
+assign RAM2FAB_D_I[47:32] = 0; 
 
 my_BlockRAM_1KB Inst_BlockRAM_0 (
     .clk(CLK),
