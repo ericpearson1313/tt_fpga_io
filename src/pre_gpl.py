@@ -2,12 +2,12 @@ import click
 from reader import click_odb
 
 # --- Configurable Grid Parameters ---
-COLS = 5
+COLS = 4
 ROWS = 3
-SPI_LEFT_MARGIN_FRAC = 0.07  # Reserve left % of core width for SPI & IO pins
+SPI_LEFT_MARGIN_FRAC = 0.10  # Reserve left % of core width for SPI & IO pins
 SUB_COLS = 4                 # Spread the 8 flops in a 4x2 sub-grid inside each tile
 SUB_ROWS = 2
-SUB_SPACING_UM = 40.0        # ~45 um spacing between flops inside a tile
+SUB_SPACING_UM = 45.0        # ~45 um spacing between flops inside a tile
 
 @click.command()
 @click_odb
