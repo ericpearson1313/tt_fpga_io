@@ -67,7 +67,6 @@ module tt_um_fpga_io(
 
     // efpga fabric's user_design's data port
    	wire [31:0] efpga_din, efpga_dout;
-	wire [7:0] efpga_config; 
 
 	// Efpga uio port
 	wire [3:0] efpga_uio_in;
@@ -128,7 +127,7 @@ module tt_um_fpga_io(
 	reg [3:0] cc0, cc1, cc2, cc3;
 	reg [3:0] uio_in_filt;
 	always @(posedge clk) begin
-		cc0 <= uio_in;
+		cc0 <= uio_in[3:0];
 		cc1 <= cc0;
 		cc2 <= cc1;
 		cc3 <= cc2;
