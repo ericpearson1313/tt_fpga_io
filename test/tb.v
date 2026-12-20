@@ -78,6 +78,7 @@ module tb ();
 	integer c;    // must be integer so it can hold -1 (EOF)
 	integer ii, jj;
 	reg [31:0] ch, sreg;
+	reg [2:0] mailbox;
 
 
 	// Test string regs
@@ -114,7 +115,7 @@ module tb ();
 		for( ii = 0; ii < 10; ii = ii + 1 ) @(negedge spi_clk);
 		
 		////////////////////////
-		// Send the CMD=2;
+		// Send the CMD=0x80 
 		////////////////////////
 		// Assert bit 30 on fpga fabric input port, 
 		// It will late3r become the reset for loaded logic
@@ -122,7 +123,7 @@ module tb ();
 		spi_mosi = 0;
 		spi_ncs  = 0;
 
-		ch = 2; // cmd byte
+		ch = 8'h80; // cmd byte
 		for( ii = 7; ii >= 0; ii = ii - 1 ) begin // msb first
 			spi_mosi = ch[ii];
 			@(negedge spi_clk);
@@ -181,7 +182,7 @@ module tb ();
 			@(negedge spi_clk);
 
 		////////////////////////
-		// Send the CMD=2;
+		// Send the CMD=0x80;
 		////////////////////////
 		// de-Assert bit 30 on fpga fabric input port, 
 		// brings user design out of reset
@@ -189,7 +190,7 @@ module tb ();
 		spi_mosi = 0;
 		spi_ncs  = 0;
 
-		ch = 2; // cmd byte
+		ch = 8'h80; // cmd byte
 		for( ii = 7; ii >= 0; ii = ii - 1 ) begin // msb first
 			spi_mosi = ch[ii];
 			@(negedge spi_clk);
@@ -242,7 +243,7 @@ module tb ();
 		en_rs232 = 1; // strt the serial stream
 		
 		////////////////////////
-		// Send the CMD=2 loop;
+		// Send the CMD=0x80 loop;
 		////////////////////////
 
 		// wait 10 spi clks idle
@@ -252,12 +253,15 @@ module tb ();
 		while( 1 ) begin // Polling loop foreever
 			spi_mosi = 0;
 			spi_ncs  = 0;
-			ch = 2; // cmd byte
+			ch = 8'h80; // cmd byte
 			for( ii = 7; ii >= 0; ii = ii - 1 ) begin // msb first
 				spi_mosi = ch[ii];
+				@(posedge spi_clk);
+				if( ii <= 2 ) begin
+					mailbox[ii] = spi_miso; 
+				end
 				@(negedge spi_clk);
 			end
-			@(negedge spi_clk);
 		
 			for( ii = 31; ii >= 0; ii = ii - 1 ) begin // msb first
 				@(posedge spi_clk); // Rising edge for reading
@@ -267,12 +271,13 @@ module tb ();
 			spi_mosi = 0;
 			spi_ncs  = 1;
 
-			if( sreg[0] ) begin
-				$display( "%x %x (%c)\n", sreg, sreg[15:8], sreg[15:8] );
+			if( mailbox != 0 ) begin
+				$display( "mailbox %d", mailbox[2:0] );
+				$display( "%x %x (%c)", sreg, sreg[15:8], sreg[15:8] );
 				in_string = { in_string[127-8:0], sreg[15:8] };
 				if( sreg[15:8] == "\n" )
 					test_string = in_string;
-				$display( "input [%s] test [%s] Pass %x\n", in_string, test_string, test_pass );
+				$display( "input [%s] test [%s] Pass %x", in_string, test_string, test_pass );
 			end
 
 			// wait 10 spi clks idle

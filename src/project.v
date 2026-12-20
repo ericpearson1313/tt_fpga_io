@@ -39,7 +39,7 @@ module tt_um_fpga_io(
 	// Output Bits connect
 	wire [7:0] efpga_radr, efpga_wadr;
 	wire config_led;
-	assign uo_out[7:0] = { 3'b000, efpga_radr[7:4], config_led };
+	assign uo_out[7:0] = { efpga_radr[7:1], efpga_radr[0] ^ config_led };
 	
   	//Config related ports on fpga
 	wire config_rst_n;
@@ -113,7 +113,7 @@ module tt_um_fpga_io(
 		// Backdoor
     	.bd0_din(  efpga_din  ),
     	.bd0_dout( efpga_dout ),
-    	.bd0_radr( efpga_radr  ),
+    	.bd0_radr( efpga_radr ),
     	.bd0_wadr( efpga_wadr )
 	);
 `endif // EMU
@@ -231,8 +231,9 @@ module tt_um_fpga_io(
 	assign we_config 	= ( byte_strobe && cmd_data == 8'h00 && spi_bitcount >= 40 && spi_bitcount[4:0] == 8) ? 1'b1 : 1'b0;
 	assign rst_config	= ( cmd_data == 8'h00 && spi_bitcount >=  8 && spi_bitcount < 16) ? 1'b1 : 1'b0;
 	assign we_pwm 		= ( byte_strobe && cmd_data == 8'h01 && spi_bitcount == 40 ) ? 1'b1 : 1'b0;
-	assign we_fabric 	= ( byte_strobe && cmd_data == 8'h02 && spi_bitcount == 40 ) ? 1'b1 : 1'b0;
-	assign re_fabric  = ( byte_strobe && cmd_data == 8'd02 && spi_bitcount == 8  ) ? 1'b1 : 1'b0;
+	assign we_fabric 	= ( byte_strobe && cmd_data == 8'h80 && spi_bitcount == 40 ) ? 1'b1 : 1'b0;
+	assign re_fabric    = ( ss_spi && clk_rise && !filt_ncs && cmd_data[3:0]  == 4'b1000 && spi_bitcount == 4 ||
+                           !ss_spi && clk_rise && !filt_ncs && cmd_data[2:0]  ==  3'b100 && spi_bitcount == 3 ) ? 1'b1 : 1'b0;
 
 `ifdef __ALTERA_STD__
 	assign spi_probe = { clk_rise, filt_mosi, cmd_data == 8'h01, filt_clk };
@@ -278,18 +279,33 @@ module tt_um_fpga_io(
 	reg [31:0] efpga_din_reg;
 	reg [31:0] efpga_dout_reg;
 	always @(posedge clk) begin
-		efpga_din_reg[0]     <= we_fabric;
-		efpga_din_reg[31:1]  <= ( !rst_n ) ? 0 : ( we_fabric     ) ? wdata[31:1] : efpga_din_reg[31:1];
-		efpga_dout_reg[0]    <= ( !rst_n ) ? 0 : ( efpga_dout[0] ) ? 1 : ( re_fabric ) ? 0 : efpga_dout_reg[0]; // mail flag
-		efpga_dout_reg[31:1] <= ( !rst_n ) ? 0 : ( efpga_dout[0] ) ? efpga_dout[31:1] : efpga_dout_reg[31:1];
+		efpga_din_reg[0]     <= ( !rst_n ) ? 0 : ( efpga_wadr[0] ) ? we_fabric : // sel din[0] = write strobe
+                                                      ( we_fabric ) ? wdata[0] : // else from spi mosi payload
+                                                              efpga_din_reg[0] ; // else hold
+		efpga_din_reg[31:1]  <= ( !rst_n ) ? 0 : ( we_fabric     ) ? wdata[31:1] : efpga_din_reg[31:1];	// load form spi mosi payload
+		efpga_dout_reg[31:0] <= ( !rst_n ) ? 0 : ( efpga_wadr[3:2] == 2'b10 ) ? efpga_dout[31:0] :  // 32b write
+                        ( efpga_wadr[3:2] == 2'b11 ) ? { efpga_dout_reg[23:0], efpga_dout[7:0] } :  // shift in 8b
+				  														    efpga_dout_reg[31:0] ;  // else hold
 	end
-	assign efpga_din[31:0] = { pwm, efpga_din_reg[30:0] };
+	assign efpga_din[31] = ( efpga_wadr[1] ) ? pwm : efpga_din_reg[31];  // select din[31] = pwm
+	assign efpga_din[30:0] = efpga_din_reg[30:0];
 
-	// Connect up a 32 bit output register
-	reg [31:0] spi_oreg;
+	// Mailbox counter: inc on fabric writes (efpga_wadr[3]=1) clip 7, cleared by spi re_fabric
+	reg [2:0] mailbox; // counter of fabric words writes sample with the payload data for spi miso payload.
+	// The mailbox will captured with re_fabric along with the payload.
+	// Concurrent reads and writes to the fabric do not have data collision, but mailbox is set to 1.
+	always @(posedge clk) 
+		mailbox <= ( !rst_n ) ? 0 : 
+					( efpga_wadr[3] && re_fabric ) ? 1 :
+					( re_fabric ) ? 0 :
+					( efpga_wadr[3] && mailbox != 7 ) ? mailbox + 1 : mailbox;
+
+	// Connect up a 32+3 bit output register
+	reg [31+3:0] spi_oreg;
 	always @(posedge clk)
-		spi_oreg <= ( !rst_n ) ? 0 : ( re_fabric ) ? efpga_dout_reg : ( clk_rise && !filt_ncs ) ? { spi_oreg[30:0], 1'b0 } : spi_oreg;
+		spi_oreg <= ( !rst_n ) ? 0 : ( re_fabric ) ? { mailbox, efpga_dout_reg } : 
+                                     ( clk_rise && !filt_ncs ) ? { spi_oreg[30+3:0], 1'b0 } : spi_oreg;
 	// Spi output
-	assign spi_miso = spi_oreg[31];
+	assign spi_miso = spi_oreg[31+3];
 
 endmodule
