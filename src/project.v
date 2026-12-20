@@ -273,7 +273,7 @@ module tt_um_fpga_io(
 `endif
 
 	//////////////////////////////////////////////////
-	// Efabric input and outptu regs and mailbox.
+	// Efabric input and outptu regs and mailcox.
 	//////////////////////////////////////////////////
 
 	reg [31:0] efpga_din_reg;
@@ -291,19 +291,19 @@ module tt_um_fpga_io(
 	assign efpga_din[30:0] = efpga_din_reg[30:0];
 
 	// Mailbox counter: inc on fabric writes (efpga_wadr[3]=1) clip 7, cleared by spi re_fabric
-	reg [2:0] mailbox; // counter of fabric words writes sample with the payload data for spi miso payload.
-	// The mailbox will captured with re_fabric along with the payload.
-	// Concurrent reads and writes to the fabric do not have data collision, but mailbox is set to 1.
+	reg [2:0] mailcnt; // counter of fabric words writes sample with the payload data for spi miso payload.
+	// The mailcnt will captured with re_fabric along with the payload.
+	// Concurrent reads and writes to the fabric do not have data collision, but mailcnt is set to 1.
 	always @(posedge clk) 
-		mailbox <= ( !rst_n ) ? 0 : 
+		mailcnt <= ( !rst_n ) ? 0 : 
 					( efpga_wadr[3] && re_fabric ) ? 1 :
 					( re_fabric ) ? 0 :
-					( efpga_wadr[3] && mailbox != 7 ) ? mailbox + 1 : mailbox;
+					( efpga_wadr[3] && mailcnt != 7 ) ? mailcnt + 1 : mailcnt;
 
 	// Connect up a 32+3 bit output register
 	reg [31+3:0] spi_oreg;
 	always @(posedge clk)
-		spi_oreg <= ( !rst_n ) ? 0 : ( re_fabric ) ? { mailbox, efpga_dout_reg } : 
+		spi_oreg <= ( !rst_n ) ? 0 : ( re_fabric ) ? { mailcnt, efpga_dout_reg } : 
                                      ( clk_rise && !filt_ncs ) ? { spi_oreg[30+3:0], 1'b0 } : spi_oreg;
 	// Spi output
 	assign spi_miso = spi_oreg[31+3];

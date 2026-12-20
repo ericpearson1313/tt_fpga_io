@@ -78,7 +78,7 @@ module tb ();
 	integer c;    // must be integer so it can hold -1 (EOF)
 	integer ii, jj;
 	reg [31:0] ch, sreg;
-	reg [2:0] mailbox;
+	reg [2:0] mailcnt;
 
 
 	// Test string regs
@@ -258,7 +258,7 @@ module tb ();
 				spi_mosi = ch[ii];
 				@(posedge spi_clk);
 				if( ii <= 2 ) begin
-					mailbox[ii] = spi_miso; 
+					mailcnt[ii] = spi_miso; 
 				end
 				@(negedge spi_clk);
 			end
@@ -271,8 +271,8 @@ module tb ();
 			spi_mosi = 0;
 			spi_ncs  = 1;
 
-			if( mailbox != 0 ) begin
-				$display( "mailbox %d", mailbox[2:0] );
+			if( mailcnt != 0 ) begin
+				$display( "mailcnt %d", mailcnt[2:0] );
 				$display( "%x %x (%c)", sreg, sreg[15:8], sreg[15:8] );
 				in_string = { in_string[127-8:0], sreg[15:8] };
 				if( sreg[15:8] == "\n" )
