@@ -88,6 +88,7 @@ module tt_um_fpga_io(
 	assign efpga_radr = 8'h00;
 	assign efpga_wadr = 8'h00;
 `else // eFPGA
+	wire [7:0] wadr_temp;
   	my_eFPGA_top i_efpga (
         //External IO port (dunno what this means)
         .A_config_C		( ),
@@ -114,8 +115,11 @@ module tt_um_fpga_io(
     	.bd0_din(  efpga_din  ),
     	.bd0_dout( efpga_dout ),
     	.bd0_radr( efpga_radr ),
-    	.bd0_wadr( efpga_wadr )
+    	//.bd0_wadr( efpga_wadr )
+    	.bd0_wadr( wadr_temp )
 	);
+	// trial tie off any efpga->efpga comb paths ???
+	assign efpga_wadr[7:0] = { 4'b0000, wadr_temp[3:2], 2'b11 };
 `endif // EMU
 
 	
