@@ -53,7 +53,7 @@ module micro_uart (
 	wire tx; // rs232 tx output io1 output
 	assign io_oeb[0] = 1; // IO0 is input
     assign rx = io_in[0]; // Rx from IO0
-	assign io_oeb[0] = 0; // IO1 is output
+	assign io_oeb[1] = 0; // IO1 is output
 	assign io_out[1] = tx; // Tx drives IO1
 	assign tx = rx; // rs232 looback
 
