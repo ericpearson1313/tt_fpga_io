@@ -197,7 +197,7 @@ module efpga_chip
 	assign uio_in = { 1'b0, ttspi_mosi, ttspi_ncs, ttspi_clk, 3'b000, rx232 };
 	assign tx232 = uio_out[1];
 	assign ui_in  = { 8'h00 }; // unused?
-	assign anain[8:1] = ~uio_out[7:0]; // connect teh efpga LED outputs, active high to active low out inversion
+	assign anain[8:1] = ~uo_out[7:0]; // connect teh efpga LED outputs, active high to active low out inversion
 	
   	//////////////////////
   	//////////////////////
