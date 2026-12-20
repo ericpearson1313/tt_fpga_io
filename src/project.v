@@ -88,7 +88,6 @@ module tt_um_fpga_io(
 	assign efpga_radr = 8'h00;
 	assign efpga_wadr = 8'h00;
 `else // eFPGA
-	wire [7:0] wadr_temp;
   	my_eFPGA_top i_efpga (
         //External IO port (dunno what this means)
         .A_config_C		( ),
@@ -115,11 +114,8 @@ module tt_um_fpga_io(
     	.bd0_din(  efpga_din  ),
     	.bd0_dout( efpga_dout ),
     	.bd0_radr( efpga_radr ),
-    	//.bd0_wadr( efpga_wadr )
-    	.bd0_wadr( wadr_temp )
+    	.bd0_wadr( efpga_wadr )
 	);
-	// trial tie off any efpga->efpga comb paths ???
-	assign efpga_wadr[7:0] = { 4'b0000, wadr_temp[3:2], 2'b11 };
 `endif // EMU
 
 	
@@ -127,6 +123,10 @@ module tt_um_fpga_io(
 	// Efpga I/O filters, selectable
 	//////////////////////////////////////////////////
 
+	// Register FPGA controls
+	reg [7:4] efpga_wadr_q;
+	always @(posedge clk)
+		efpga_wadr_q[7:4] <= ( !rst_n ) ? 0 : efpga_wadr[7:4];
 	// UIO_in Input filters
 	reg [3:0] cc0, cc1, cc2, cc3;
 	reg [3:0] uio_in_filt;
@@ -149,18 +149,18 @@ module tt_um_fpga_io(
 	end
 
 	// FPGA controlled filter based on efpga_wadr[7:4]
-	assign uio_out[3] 		= ( efpga_wadr[7] ) ? uio_out_reg[3] : efpga_uio_out[3];
-	assign uio_out[2] 		= ( efpga_wadr[6] ) ? uio_out_reg[2] : efpga_uio_out[2];
-	assign uio_out[1] 		= ( efpga_wadr[5] ) ? uio_out_reg[1] : efpga_uio_out[1];
-	assign uio_out[0] 		= ( efpga_wadr[4] ) ? uio_out_reg[0] : efpga_uio_out[0];
-	assign uio_oeb[3] 		= ( efpga_wadr[7] ) ? uio_oeb_reg[3] : efpga_uio_oeb[3];
-	assign uio_oeb[2] 		= ( efpga_wadr[6] ) ? uio_oeb_reg[2] : efpga_uio_oeb[2];
-	assign uio_oeb[1] 		= ( efpga_wadr[5] ) ? uio_oeb_reg[1] : efpga_uio_oeb[1];
-	assign uio_oeb[0] 		= ( efpga_wadr[4] ) ? uio_oeb_reg[0] : efpga_uio_oeb[0];
-	assign efpga_uio_in[3] 	= ( efpga_wadr[7] ) ? uio_in_filt[3] :        uio_in[3];
-	assign efpga_uio_in[2] 	= ( efpga_wadr[6] ) ? uio_in_filt[2] :        uio_in[2];
-	assign efpga_uio_in[1] 	= ( efpga_wadr[5] ) ? uio_in_filt[1] :        uio_in[1];
-	assign efpga_uio_in[0] 	= ( efpga_wadr[4] ) ? uio_in_filt[0] :        uio_in[0];
+	assign uio_out[3] 		= ( efpga_wadr_q[7] ) ? uio_out_reg[3] : efpga_uio_out[3];
+	assign uio_out[2] 		= ( efpga_wadr_q[6] ) ? uio_out_reg[2] : efpga_uio_out[2];
+	assign uio_out[1] 		= ( efpga_wadr_q[5] ) ? uio_out_reg[1] : efpga_uio_out[1];
+	assign uio_out[0] 		= ( efpga_wadr_q[4] ) ? uio_out_reg[0] : efpga_uio_out[0];
+	assign uio_oeb[3] 		= ( efpga_wadr_q[7] ) ? uio_oeb_reg[3] : efpga_uio_oeb[3];
+	assign uio_oeb[2] 		= ( efpga_wadr_q[6] ) ? uio_oeb_reg[2] : efpga_uio_oeb[2];
+	assign uio_oeb[1] 		= ( efpga_wadr_q[5] ) ? uio_oeb_reg[1] : efpga_uio_oeb[1];
+	assign uio_oeb[0] 		= ( efpga_wadr_q[4] ) ? uio_oeb_reg[0] : efpga_uio_oeb[0];
+	assign efpga_uio_in[3] 	= ( efpga_wadr_q[7] ) ? uio_in_filt[3] :        uio_in[3];
+	assign efpga_uio_in[2] 	= ( efpga_wadr_q[6] ) ? uio_in_filt[2] :        uio_in[2];
+	assign efpga_uio_in[1] 	= ( efpga_wadr_q[5] ) ? uio_in_filt[1] :        uio_in[1];
+	assign efpga_uio_in[0] 	= ( efpga_wadr_q[4] ) ? uio_in_filt[0] :        uio_in[0];
 
 	//////////////////////////////////////////////////
 	//
@@ -283,16 +283,19 @@ module tt_um_fpga_io(
 	reg [31:0] efpga_din_reg;
 	reg [31:0] efpga_dout_reg;
 	always @(posedge clk) begin
+		// 32 bit register into efabric
 		efpga_din_reg[0]     <= ( !rst_n ) ? 0 : ( efpga_wadr[0] ) ? we_fabric : // sel din[0] = write strobe
                                                       ( we_fabric ) ? wdata[0] : // else from spi mosi payload
                                                               efpga_din_reg[0] ; // else hold
-		efpga_din_reg[31:1]  <= ( !rst_n ) ? 0 : ( we_fabric     ) ? wdata[31:1] : efpga_din_reg[31:1];	// load form spi mosi payload
+		efpga_din_reg[30:1]  <= ( !rst_n ) ? 0 : ( we_fabric     ) ? wdata[30:1] : efpga_din_reg[30:1];	// load form spi mosi payload
+	    efpga_din_reg[31]    <= ( !rst_n ) ? 0 : ( efpga_wadr[1] ) ? pwm :
+                                                 ( we_fabric     ) ? wdata[31] : efpga_din_reg[31] ;
+		// 32 bit register out of efabric
 		efpga_dout_reg[31:0] <= ( !rst_n ) ? 0 : ( efpga_wadr[3:2] == 2'b10 ) ? efpga_dout[31:0] :  // 32b write
                         ( efpga_wadr[3:2] == 2'b11 ) ? { efpga_dout_reg[23:0], efpga_dout[7:0] } :  // shift in 8b
 				  														    efpga_dout_reg[31:0] ;  // else hold
 	end
-	assign efpga_din[31] = ( efpga_wadr[1] ) ? pwm : efpga_din_reg[31];  // select din[31] = pwm
-	assign efpga_din[30:0] = efpga_din_reg[30:0];
+	assign efpga_din[31:0] = efpga_din_reg[31:0];
 
 	// Mailbox counter: inc on fabric writes (efpga_wadr[3]=1) clip 7, cleared by spi re_fabric
 	reg [2:0] mailcnt; // counter of fabric words writes sample with the payload data for spi miso payload.
