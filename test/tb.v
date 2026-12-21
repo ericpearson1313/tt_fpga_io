@@ -257,11 +257,13 @@ module tb ();
 			for( ii = 7; ii >= 0; ii = ii - 1 ) begin // msb first
 				spi_mosi = ch[ii];
 				@(posedge spi_clk);
-				if( ii <= 2 ) begin
-					mailcnt[ii] = spi_miso; 
-				end
+				if( ii == 1 ) mailcnt[2] = spi_miso; 
+				if( ii == 0 ) mailcnt[1] = spi_miso; 
 				@(negedge spi_clk);
 			end
+			@(posedge spi_clk);
+			mailcnt[0] = spi_miso; 
+			@(negedge spi_clk);
 		
 			for( ii = 31; ii >= 0; ii = ii - 1 ) begin // msb first
 				@(posedge spi_clk); // Rising edge for reading

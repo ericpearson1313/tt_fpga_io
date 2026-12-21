@@ -177,7 +177,7 @@ int main(int argc, char *argv[])
         //printf("    RX:"); for (int i = 0; i < 5; i++) printf(" %02X", rx5[i]);
 
 		if( rx5[0] & 7 ) 
-			printf("%c", rx5[4]>>1 );
+			printf("%c", rx5[4] );
 
         //printf("\n");
 

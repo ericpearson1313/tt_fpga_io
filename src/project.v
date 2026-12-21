@@ -236,8 +236,8 @@ module tt_um_fpga_io(
 	assign rst_config	= ( cmd_data == 8'h00 && spi_bitcount >=  8 && spi_bitcount < 16) ? 1'b1 : 1'b0;
 	assign we_pwm 		= ( byte_strobe && cmd_data == 8'h01 && spi_bitcount == 40 ) ? 1'b1 : 1'b0;
 	assign we_fabric 	= ( byte_strobe && cmd_data == 8'h80 && spi_bitcount == 40 ) ? 1'b1 : 1'b0;
-	assign re_fabric    = ( ss_spi && clk_rise && !filt_ncs && cmd_data[3:0]  == 4'b1000 && spi_bitcount == 4 ||
-                           !ss_spi && clk_rise && !filt_ncs && cmd_data[2:0]  ==  3'b100 && spi_bitcount == 3 ) ? 1'b1 : 1'b0;
+	assign re_fabric    = ( ss_spi && clk_rise && !filt_ncs && cmd_data[4:0]  == 5'b10000 && spi_bitcount == 5 ||
+                           !ss_spi && clk_rise && !filt_ncs && cmd_data[3:0]  == 4'b1000  && spi_bitcount == 4 ) ? 1'b1 : 1'b0;
 
 `ifdef __ALTERA_STD__
 	assign spi_probe = { clk_rise, filt_mosi, cmd_data == 8'h01, filt_clk };

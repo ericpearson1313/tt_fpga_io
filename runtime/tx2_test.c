@@ -216,7 +216,7 @@ int main(int argc, char *argv[])
         	}
     printf("TX:"); for (int i = 0; i < 5; i++) printf(" %02X", tx5[i]);
     printf("    RX:"); for (int i = 0; i < 5; i++) printf(" %02X", rx5[i]); printf("\n");
-			busy = rx5[4] & 4;// shoudl be, but hack for now & 2;
+			busy = rx5[4] & 2;
 			if( busy ) usleep(100000); // slow down polling for now
 		}
 		printf("Ready seen\n");
