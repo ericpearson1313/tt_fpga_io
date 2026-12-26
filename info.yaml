@@ -24,7 +24,6 @@ project:
     - "ratio_pwm.v"    # Handy pwm
     - "../fabulous/efpga2/user_design/micro_uart.v" # user_design
     - "../fabulous/efpga2/Test/build/fabric_files/bitbang.v"
-    - "../fabulous/efpga2/Test/build/fabric_files/Config_access.v"
     - "../fabulous/efpga2/Test/build/fabric_files/ConfigFSM.v"
     - "../fabulous/efpga2/Test/build/fabric_files/config_UART.v"
     - "../fabulous/efpga2/Test/build/fabric_files/eFPGA_Config.v"

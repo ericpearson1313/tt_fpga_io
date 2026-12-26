@@ -1,0 +1,47 @@
+# Notes for FABulouse 2.2.0 container running on ubuntu RPi5
+
+# 1. Install docker as need
+
+# 2. Enable AMD64 emulation if need (say for RPi)
+sudo apt update
+sudo apt install -y qemu-user-static binfmt-support
+sudo docker run --privileged --rm tonistiigi/binfmt --install amd64
+
+# 3. Download FABulous (version 2.2.0 matches ASIC)
+sudo docker pull --platform linux/amd64 ghcr.io/fpga-research/fabulous:2.2.0
+
+# 7. cd to fabulous directory in the tt_fpga_io repo
+cd fabulous
+
+# 4. Launch FABulous container
+sudo docker run -it -v $PWD:/workspace ghcr.io/fpga-research/fabulous:2.2.0
+
+# 7. cd to fabulous directory should see efpga and efpga2 directories
+cd /workspace
+ls
+
+# 5. Fixup python path inside container, 2.2.0 specific (why?)
+export PYTHONPATH=/nix/store/kic6g3qx0j5qh75cdz8ih2gjd6wr4dn9-w4b04fwlqfpz71d7hiamy201vq89q967-source:$PYTHONPATH
+
+# 6. Check Fabulous veriosn "FABulous CLI 2.2.0"
+FABulous --version
+
+# 7. Build a sample design and confirm regenerate same efpga bitfile
+#first compile takes a while
+
+FABulous -p efpga run "compile_design user_design/micro_uart.v"
+
+##############################
+# Compile a real design
+##############################
+
+# max10 fpga FAB2x2 target
+FABulous -p efpga run "compile_design user_design/micro_uart2.v"
+FABulous -p efpga run "compile_design user_design/micro_xmit2.v"
+FABulous -p efpga run "compile_design user_design/micro_i2c.v"
+ 
+# TinyTapeout target
+FABulous -p efpga2 run "compile_design user_design/micro_uart2.v"
+FABulous -p efpga2 run "compile_design user_design/micro_xmit2.v"
+FABulous -p efpga2 run "compile_design user_design/micro_i2c.v"
+
