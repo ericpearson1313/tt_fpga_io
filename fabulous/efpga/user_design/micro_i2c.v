@@ -97,21 +97,21 @@ module micro_uart (
 
 	// SDA output
 	reg sda;
-	assign sda_oeb = !sda;
+	assign sda_oeb = sda;
 	always @(posedge clk)
-		sda <= 	//( reset ) ? 1 : // sda is hi at reset
-				( state[5] ) ? sda : // Hold value between seqences
-			    		din[~state[4:2]]; // always mux out the data 
+		sda <= 	//( reset ) ? 0 : // sda is hi at reset
+				( state[5] ) ? !sda : // Hold value between seqences
+			    		!din[~state[4:2]]; // always mux out the data 
 		
 	// SCL output
 	reg scl;
-	assign scl_oeb = !scl;
+	assign scl_oeb = scl;
 	always @(posedge clk)
-		scl <= 	//( reset  ) ? 1 : // scl is hi at reset
-				( state[5] ) ? scl : // hold reg between seq
-				( start ) ? !state[4] : // start clk fall in cycle middle
-				( stop  ) ?  state[4] : // stop  clk rise in cycle middle
-				             state[1] ^ state[0] ; // 8 positive clk pulses 
+		scl <= 	//( reset  ) ? 0 : // scl is hi at reset
+				( state[5] ) ? !scl : // hold reg between seq
+				( start ) ?  state[4] : // start clk fall in cycle middle
+				( stop  ) ? !state[4] : // stop  clk rise in cycle middle
+				            !(state[1]^state[0]) ; // 8 positive clk pulses 
 				
 	// Data input shift reg
 	reg [6:0] sreg;
