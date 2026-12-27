@@ -2,8 +2,8 @@ import click
 from reader import click_odb
 
 # --- Configurable Grid Parameters ---
-COLS = 4
-ROWS = 2
+COLS = 3
+ROWS = 3
 SPI_LEFT_MARGIN_FRAC = 0.0  # Reserve left % of core width for SPI & IO pins
 SUB_COLS = 4                 # Spread the 8 flops in a 4x2 sub-grid inside each tile
 SUB_ROWS = 2
