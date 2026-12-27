@@ -44,7 +44,7 @@ module micro_uart (
     assign io_oeb[1] = 0;
     assign io_out[1] = spi_ncs;
     assign io_oeb[2] = 0;
-    assign io_out[2] = spi_miso;
+    assign io_out[2] = spi_mosi;
     assign io_oeb[3] = 1;
     assign io_out[3] = 0;
 	assign spi_miso  = io_in[3];
