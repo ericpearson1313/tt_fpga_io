@@ -96,9 +96,9 @@ module tt_um_fpga_io(
         .B_config_C		( ),
         .Config_accessC ( ),
 		// Actual I/O ports from the fabric
-        .I_top                 ( { xs_uio_out, uio_out[3:0]} ),
-        .O_top                 ( { xs_uio_in,  uio_in[3:0]}  ),
-        .T_top                 ( { xs_uio_oeb, uio_oeb[3:0]} ),
+		.I_top                 ( { xs_uio_out, efpga_uio_out[3:0]} ),
+		.O_top                 ( { xs_uio_in,  efpga_uio_in[3:0]}  ),
+		.T_top                 ( { xs_uio_oeb, efpga_uio_oeb[3:0]} ),
         // System
         .CLK			( clk ),
         .resetn			( config_rst_n ), // reset before config
