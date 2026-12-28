@@ -155,26 +155,26 @@ int main(int argc, char *argv[])
 
     // Forever Loop, read & print Accel readings
 	// Polling the Accelerometer over I2c
-	//   {st}, { 7'h15, 1'b0 }, { 8'h03 }, {sp} // write the read address
-	//   {st}, { 7'h15, 1'b1 },                 // read the data regs
-	//         { 8'bzzzzzzzz }, { 8'bzzzzxxxx}  // read x direcxiton msb fist [11:4], [3:0]
-	//         { 8'bzzzzzzzz }, { 8'bzzzzxxxx}  // read y direcxiton
-	//         { 8'bzzzzzzzz }, { 8'bzzzzxxxx}, {sp}  // read z direcxiton, finish with stop
-	int cmds[13] = { 0x4C0, 0x22A, 0x203, 0x803,
-                            0x22B, 0x2FF, 0x2FF, 
-                                   0x2FF, 0x2FF, 
-                                   0x2FF, 0x2FF, 0x803 };
+	//   {st}+N, { 7'h15, 1'b0 }+A, { 8'h03 }+A, {sp}+A // write the read address
+	//   {st}+N, { 7'h15, 1'b1 }+A,                 // read the data regs
+	//           { 8'bzzzzzzzz }+A, { 8'bzzzzxxxx}+A  // read x direcxiton msb fist [11:4], [3:0]
+	//           { 8'bzzzzzzzz }+A, { 8'bzzzzxxxx}+A  // read y direcxiton
+	//           { 8'bzzzzzzzz }+A, { 8'bzzzzxxxx}+N, {sp}+A  // read z direcxiton, finish with stop
+	int cmds[13] = { 0x04F0, 0x122A, 0x1203,         0x180F,
+                     0x04F0, 0x122B, 0x12FF, 0x12FF, 
+                                     0x12FF, 0x12FF, 
+                                     0x12FF, 0x02FF, 0x180F };
 	int x, y, z;	// Accellerormeter
     tx5[0] = 0x80;
     tx5[1] = 0;
-    tx5[2] = 0;
 	printf("MXC4005 Accelerometer Polling\n");
     while (1) {
 		for( int cc = 0; cc < 13; cc++ ) { // transmit
 
 			// SPI Command Message
+			tx5[2] = ( cmds[cc] >> 12) & 0x01; // nack
         	tx5[3] = ( cmds[cc]      ) & 0xff; // data to transmit
-        	tx5[4] = ( cmds[cc] >> 8 ) & 0xff; // command, 2-data, 4-start, 5-stop
+        	tx5[4] = ( cmds[cc] >> 8 ) & 0x0f; // command, 2-data, 4-start, 8-stop
         	memset(rx5, 0, sizeof(rx5)); 
 	        if (ioctl(fd, SPI_IOC_MESSAGE(1), &tr5) < 1) { perror("SPI_IOC_MESSAGE"); break; }
         	printf("TX:"); for (int i = 0; i < 5; i++) printf(" %02X", tx5[i]);
@@ -183,7 +183,7 @@ int main(int argc, char *argv[])
 
 			// Now poll until we see a byte returned
 			while( rx5[0] == 0 ) { 
-				tx5[3] = 0; // no command, but hold data constant
+				tx5[4] = 0; // no command, but hold data constant
         		memset(rx5, 0, sizeof(rx5)); 
 	        	if (ioctl(fd, SPI_IOC_MESSAGE(1), &tr5) < 1) { perror("SPI_IOC_MESSAGE"); break; }
         		printf("TX:"); for (int i = 0; i < 5; i++) printf(" %02X", tx5[i]);
