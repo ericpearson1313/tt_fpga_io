@@ -161,9 +161,9 @@ int main(int argc, char *argv[])
 	//           { 8'bzzzzzzzz }+A, { 8'bzzzzxxxx}+A  // read y direcxiton
 	//           { 8'bzzzzzzzz }+A, { 8'bzzzzxxxx}+N, {sp}+A  // read z direcxiton, finish with stop
 	int cmds[13] = { 0x04F0, 0x122A, 0x1203,         0x180F,
-                     0x04F0, 0x122B, 0x12FF, 0x12FF, 
-                                     0x12FF, 0x12FF, 
-                                     0x12FF, 0x02FF, 0x180F };
+                     0x04F0, 0x122B, 0x02FF, 0x02FF, 
+                                     0x02FF, 0x02FF, 
+                                     0x02FF, 0x12FF, 0x180F };
 	int x, y, z;	// Accellerormeter
     tx5[0] = 0x80;
     tx5[1] = 0;
