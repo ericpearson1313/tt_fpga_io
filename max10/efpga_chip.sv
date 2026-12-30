@@ -486,8 +486,8 @@ module efpga_chip
 
 	// Scope 0
 	assign fast_clk[0] = clk_out;
-	assign fast_cs[0] =  0; 
-	assign fast_data[0] = 4'b0000; 
+	assign fast_cs[0] =  !tx232; 
+	assign fast_data[0] = { 1'b0, rx232, tx232, 1'bb0 }; 
 	
 	// Scope 1 is I2C on Pin3 SDA uio_in[3] , Pin2 SCL uio_in[2]
 	assign fast_clk[1] = clk_out; //(6mhz)
@@ -1096,7 +1096,7 @@ module efpga_chip
 	endgenerate
 	
 	always_comb
-		for( int ii = 0; ii < 2; ii++ ) 
+		for( int ii = 0; ii < 3; ii++ ) 
 			fast[ii] = |{fast_red[ii], fast_green[ii], fast_blue[ii]};	
 
 	
