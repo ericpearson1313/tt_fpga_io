@@ -183,6 +183,14 @@ set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to sw8
 set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to sw4
 set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to sw2
 set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to sw1
+set_location_assignment PIN_140 -to spk_out
+set_location_assignment PIN_135 -to ttspi_miso
+set_location_assignment PIN_131 -to ttspi_mosi
+set_location_assignment PIN_130 -to ttspi_clk
+set_location_assignment PIN_127 -to ttspi_ncs
+set_location_assignment PIN_25 -to tx232
+set_location_assignment PIN_24 -to rx232
+set_global_assignment -name SYSTEMVERILOG_FILE accel.sv
 set_global_assignment -name VERILOG_FILE ../fabulous/efpga/user_design/micro_uart.v
 set_global_assignment -name VERILOG_FILE ../src/config_UART.v
 set_global_assignment -name QIP_FILE ufm_flash_m25/synthesis/ufm_flash.qip
@@ -261,11 +269,4 @@ set_global_assignment -name SYSTEMVERILOG_FILE hdmi_debug/auxiliary_video_inform
 set_global_assignment -name SYSTEMVERILOG_FILE lib/altera_gpio_lite.sv
 set_global_assignment -name VERILOG_FILE lib/ioe_pads7.v
 set_global_assignment -name QIP_FILE lib/trial_pll.qip
-set_location_assignment PIN_140 -to spk_out
-set_location_assignment PIN_135 -to ttspi_miso
-set_location_assignment PIN_131 -to ttspi_mosi
-set_location_assignment PIN_130 -to ttspi_clk
-set_location_assignment PIN_127 -to ttspi_ncs
-set_location_assignment PIN_25 -to tx232
-set_location_assignment PIN_24 -to rx232
 set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top

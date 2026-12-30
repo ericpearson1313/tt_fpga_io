@@ -31,7 +31,7 @@ module efpga_chip
 	////////////
 	
 	// Bank 1A: emualtor LEDs
-	output [8:1] anain,
+	inout [8:1] anain,
 	
 	// Bank 7, keypad input
 	inout [6:0] digio,
@@ -69,12 +69,7 @@ module efpga_chip
 	//logic 		deploy		;
 	//logic 		status_led	;
 
-	logic 		sda_in		;
-	logic 		sda_oe		;
-	logic 		sda_out		;
-	logic 		scl_in		;
-	logic 		scl_oe		;
-	logic 		scl_out		;
+
 	
 	// Trisate spi Miso pin directly by 
 	logic ttmiso_out, ttmiso_oe;
@@ -161,7 +156,7 @@ module efpga_chip
 	/////////////////////////////////
 	/////////////////////////////////
 	////
-	////  LDT Chip (DUT) 
+	////  EFC Chip (DUT) 
 	////
 	/////////////////////////////////
 	/////////////////////////////////
@@ -192,12 +187,35 @@ module efpga_chip
 	
 	// Connect up efpga I/O
 
+	
+	// Host Spi on uio[7:4] <-----> {miso,mosi,ncs,ck} 
 	assign ttmiso_out = uio_out[7];
 	assign ttmiso_oe  = uio_oe[7];
-	assign uio_in = { 1'b0, ttspi_mosi, ttspi_ncs, ttspi_clk, 3'b000, rx232 };
+	assign uio_in[7] = 0;
+	assign uio_in[6] = ttspi_mosi;
+	assign uio_in[5] = ttspi_ncs;
+	assign uio_in[4] = ttspi_clk;
+	
+	// Rs232 on uio[1:0] <------> {tx,rx} external I/O Rs232 transceiver
+	assign uio_in[1] = 0;
+	assign uio_in[0] = rx232;
 	assign tx232 = uio_out[1];
+
+	// I2C ports on uio[3:2] <----> anain[2:1]
+	ioe_pad io_sda  (.dout(uio_in[3]),.oe(uio_oe[3]),.din(uio_out[3]),.pad_io(anain[2]));  
+	ioe_pad io_scl  (.dout(uio_in[2]),.oe(uio_oe[2]),.din(uio_out[2]),.pad_io(anain[1])); 
+	
+	// ui_in[7:0] = 0
 	assign ui_in  = { 8'h00 }; // unused?
-	assign anain[8:1] = ~uo_out[7:0]; // connect teh efpga LED outputs, active high to active low out inversion
+	
+	// Connect up remaining anain (I/O)
+	ioe_pad io_aio_8  (.dout( ),.oe(1),.din( ~uo_out[5] ),.pad_io(anain[8]));  
+	ioe_pad io_aio_7  (.dout( ),.oe(1),.din( ~uo_out[4] ),.pad_io(anain[7]));  
+	ioe_pad io_aio_6  (.dout( ),.oe(1),.din( ~uo_out[3] ),.pad_io(anain[6]));  
+	ioe_pad io_aio_5  (.dout( ),.oe(1),.din( ~uo_out[2] ),.pad_io(anain[5]));  
+	ioe_pad io_aio_4  (.dout( ),.oe(1),.din( ~uo_out[1] ),.pad_io(anain[4]));  
+	ioe_pad io_aio_3  (.dout( ),.oe(1),.din( ~uo_out[0] ),.pad_io(anain[3]));
+	
 	
   	//////////////////////
   	//////////////////////
@@ -337,7 +355,61 @@ module efpga_chip
 	
 	// WIll probably be runnig at 100Khz to start
 
+ 	/////////////////////
+	// Bus Monitor I2C
+  	/////////////////////
 
+	logic 		sda_in		;
+	logic 		scl_in		;
+	assign sda_in = uio_in[3];
+	assign scl_in = uio_in[2];
+	
+	
+	// filter SDA/SCL for monitoring real signals
+	logic [16:0] sh_sda, sh_scl;
+	always @(posedge clk) begin
+		sh_sda <= ( reset ) ? 17'h1FFFF : { sh_sda[15:0], sda_in };
+		sh_scl <= ( reset ) ? 17'h1FFFF : { sh_scl[15:0], scl_in };
+	end
+	logic filt_sda, filt_scl;
+	always @(posedge clk) begin
+		filt_sda <= ( reset ) ? 1'b1 : ( &sh_sda[16-:15] ) ? 1'b1 : ( !(|sh_sda[16-:15])) ? 1'b0 : filt_sda;
+		filt_scl <= ( reset ) ? 1'b1 : ( &sh_scl[16-:15] ) ? 1'b1 : ( !(|sh_scl[16-:15])) ? 1'b0 : filt_scl;
+	end
+	
+
+	wire [11:0] xm, ym, zm; // monitor outputs
+	wire strobe, data_strobe;
+	wire [7:0] data;
+	wire nack;
+	accel_monitor i_accel_mon (
+    	.clk(clk),
+    	.reset(reset),
+		.en( 1 ),
+    	.sda( filt_sda ) , // Monitor pin inputs
+    	.scl( filt_scl ) ,
+		.strobe( strobe ),
+    	.x( xm ),
+    	.y( ym ),
+    	.z( zm ),
+		.data( data ),
+		.nack( nack ),
+		.data_strobe( data_strobe )
+	);
+
+	// Big buffer of last 9 byte
+	// for display
+	logic [8:0][7:0] buf11, buf23;
+	always_ff @(posedge clk)
+		buf23 <= ( data_strobe ) ? { buf23[7:0], data } : buf23;
+	always_ff @(posedge clk)
+		buf11 <= ( strobe ) ? buf23 : buf11;
+
+	logic [8:0] nbuf11, nbuf23;
+	always_ff @(posedge clk)
+		nbuf23 <= ( data_strobe ) ? { nbuf23[7   :0], nack } : nbuf23;
+	always_ff @(posedge clk)
+		nbuf11 <= ( strobe ) ? nbuf23 : nbuf11;	
 
 	
 	//////////////////////////
@@ -402,17 +474,30 @@ module efpga_chip
 	assign mad_b0 = 12'h7ff ^ probe[2];
 	assign mad_b1 = 12'h7ff ^ probe[3];
 	assign iest   = 12'h7ff ^ probe[4];
-							
+		
+	// 3 fast scopes
 	// Fast Scope is used to capture fast SPI comms signalling.
 	// Fast scope is 5 binary channels (cs+4data). Scope triggers on rising CS, restarting at 1Hz. Use any fast clk (6Mhz to 192Mhz), displays in window.
-	logic fast_clk;
-	logic fast_cs;
-	logic [3:0] fast_data;
+	logic [2:0]			fast_clk;
+	logic [2:0]			fast_cs;
+	logic [2:0][3:0] fast_data;
 	
 	// Fast scope Inputs
-	assign fast_clk = clk_out; //(6mhz)
-	assign fast_cs = ~ttspi_ncs; // triggered on rising edge
-	assign fast_data = { ttmiso_out & ttmiso_oe, ttspi_mosi, ttspi_ncs, ttspi_clk }; //probe max10 spi pins only
+
+	// Scope 0
+	assign fast_clk[0] = clk_out;
+	assign fast_cs[0] =  0; 
+	assign fast_data[0] = 4'b0000; 
+	
+	// Scope 1 is I2C on Pin3 SDA uio_in[3] , Pin2 SCL uio_in[2]
+	assign fast_clk[1] = clk_out; //(6mhz)
+	assign fast_cs[1] = ~uio_in[2]; // triggered on rising edge
+	assign fast_data[1] = { 1'b0, uio_in[3], uio_in[2], 1'b0 }; //probe max10 spi pins only
+	
+	// Scope 2 is host spi
+	assign fast_clk[2] = clk_out; //(6mhz)
+	assign fast_cs[2] = ~ttspi_ncs; // triggered on rising edge
+	assign fast_data[2] = { ttmiso_out & ttmiso_oe, ttspi_mosi, ttspi_ncs, ttspi_clk }; //probe max10 spi pins only
 	//assign fast_data = spi_probe;
 	
 	/////////////////////////////////
@@ -977,33 +1062,42 @@ module efpga_chip
 	assign tinyb = |{ tinyb_red, tinyb_green, tinyb_blue };	
 
 	// 5ch digital oversampled scope on serial ADC inputs
-	logic [7:0] fast_red, fast_green, fast_blue;
-	logic fast;
-	vga_fast_capture #(
-		.V_HEIGHT( 40 ), // 96 or 192 options
-		.V_START ( 320 ),
-		.H_START	( 320 ),
-		.H_END 	( 784 ),
-		.N       ( 60   ), // 60 Hz frames per col pel
-		.GD_COLOR( 24'h404040 /* smpte_deep_violet */ ), 
-		.BG_COLOR( 24'h00214c /* smpte_oxford_blue */ ) //24'h1d1d1d /* smpte_eerie_black */ )	
-	) i_fast_scope (
-		.clk(   hdmi_clk ),
-		.reset( reset ),
-		// video sync 
-		.blank( blank ), 
-		.hsync( hsync ),
-		.vsync( vsync ),
-		// capture inputs
-		.clk_fast( fast_clk ),
-		.ad_cs( fast_cs ),
-		.ad_data( fast_data ),
-		// video output
-		.red(   fast_red ),
-		.green( fast_green ),
-		.blue(  fast_blue )
-	);	
-	assign fast = |{fast_red, fast_green, fast_blue};	
+	logic [2:0][7:0] fast_red, fast_green, fast_blue;
+	logic [2:0] fast;
+	
+	genvar gg;
+	generate
+		for( gg = 0; gg < 3; gg++ ) begin : gen_fast
+			vga_fast_capture #(
+				.V_HEIGHT( 40 ), // 96 or 192 options
+				.V_START ( gg*80+160 ),
+				.H_START	( 320 ),
+				.H_END 	( 784 ),
+				.N       ( 60   ), // 60 Hz frames per col pel
+				.GD_COLOR( 24'h404040 /* smpte_deep_violet */ ), 
+				.BG_COLOR( 24'h00214c /* smpte_oxford_blue */ ) //24'h1d1d1d /* smpte_eerie_black */ )	
+			) i_fast_scope (
+				.clk(   hdmi_clk ),
+				.reset( reset ),
+				// video sync 
+				.blank( blank ), 
+				.hsync( hsync ),
+				.vsync( vsync ),
+				// capture inputs
+				.clk_fast( fast_clk[gg] ),
+				.ad_cs( fast_cs[gg] ),
+				.ad_data( fast_data[gg] ),
+				// video output
+				.red(   fast_red[gg] ),
+				.green( fast_green[gg] ),
+				.blue(  fast_blue[gg] )
+			);	
+		end
+	endgenerate
+	
+	always_comb
+		for( int ii = 0; ii < 2; ii++ ) 
+			fast[ii] = |{fast_red[ii], fast_green[ii], fast_blue[ii]};	
 
 	
 	// 12 bit resistance number is 6.5. so 
@@ -1018,7 +1112,9 @@ module efpga_chip
 	//hex_overlay    #(.LEN(22)) _res2 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .hex_char(hex_char)    , .x('d90),.y('d15), .out( res_str[2] ), .in( buf11[10:0] ) );
 	//bin_overlay    #(.LEN(12)) _res3 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .bin_char(bin_char)    , .x('d90), .y('d14), .out( bin_str[0] ), .in( nbuf11[22-:12] ) );
 	//bin_overlay    #(.LEN(11)) _res4 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .bin_char(bin_char)    , .x('d90), .y('d16), .out( bin_str[1] ), .in( nbuf11[10:0] ) );
-	
+	hex_overlay    #(.LEN(18)) _res1 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .hex_char(hex_char)    , .x('d90),.y('d13), .out( res_str[1] ), .in( buf11[8:0] ) );
+	bin_overlay    #(.LEN(9 )) _res3 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .bin_char(bin_char)    , .x('d90), .y('d14), .out( bin_str[0] ), .in( nbuf11[8:0] ) );
+
 	// Port Names
 	logic [5:0] in_str;
    string_overlay #(.LEN(10)) _in0 (.clk(hdmi_clk), .reset(reset), .char_x(char_x), .char_y(char_y), .ascii_char(ascii_char), .x('h45),.y('h01), .out( in_str[0]), .str("Rx232 mon") );
@@ -1132,9 +1228,9 @@ module efpga_chip
 		// YUV mode input
 		.yuv_mode		( blipvert ), // use YUV2 mode, cheap USb capture devices provice lossless YUV2 capture mode 
 		// RBG Data
-		.red	( (blipvert) ? bv_vdata[7:0]  : ((( tiny | tinyb | fast) ? (tiny_red   | tinyb_red  | fast_red  ) : wave_scope_red   ) | overlay_red   ) ),
-		.green( (blipvert) ? bv_vdata[15:8] : ((( tiny | tinyb | fast) ? (tiny_green | tinyb_green| fast_green) : wave_scope_green ) | overlay_green ) ),
-		.blue	( (blipvert) ? 8'h00          : ((( tiny | tinyb | fast) ? (tiny_blue  | tinyb_blue | fast_blue ) : wave_scope_blue  ) | overlay_blue  ) ),
+		.red	( (blipvert) ? bv_vdata[7:0]  : ((( tiny | tinyb | (|fast)) ? (tiny_red   | tinyb_red  | fast_red[0]  |fast_red[1]  |fast_red[2]  ) : wave_scope_red   ) | overlay_red   ) ),
+		.green( (blipvert) ? bv_vdata[15:8] : ((( tiny | tinyb | (|fast)) ? (tiny_green | tinyb_green| fast_green[0]|fast_green[1]|fast_green[2]) : wave_scope_green ) | overlay_green ) ),
+		.blue	( (blipvert) ? 8'h00          : ((( tiny | tinyb | (|fast)) ? (tiny_blue  | tinyb_blue | fast_blue[0] |fast_blue[1] |fast_blue[2] ) : wave_scope_blue  ) | overlay_blue  ) ),
 		.hdmi_data( hdmi_data ),
 		.dvi_data( dvi_data )
 	);
