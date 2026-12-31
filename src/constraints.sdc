@@ -1,6 +1,6 @@
 create_clock -name clk -period 20.000 [get_ports clk]
-set_input_delay 9.000 -clock clk [get_ports ui_in*]
-set_input_delay 9.000 -clock clk [get_ports uio_in*]
+set_input_delay 8.500 -clock clk [get_ports ui_in*]
+set_input_delay 8.500 -clock clk [get_ports uio_in*]
 set_output_delay 9.000 -clock clk [get_ports uo_out*]
 set_output_delay 9.000 -clock clk [get_ports uio_out*]
 set_output_delay 9.000 -clock clk [get_ports uio_oe*]
