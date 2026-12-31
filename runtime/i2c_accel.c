@@ -137,6 +137,7 @@ int main(int argc, char *argv[])
     tx5[0] = 0x01;
 
     counter = 15 + (2<<16); // baud 400Khz x 2
+    //counter = 60 + (2<<16); // baud 100Khz x 2
 
     tx5[1] = (counter >> 24) & 0xff;
     tx5[2] = (counter >> 16) & 0xff;
@@ -165,7 +166,7 @@ int main(int argc, char *argv[])
                      0x06F0, 0x122B, 0x02FF, 0x02FF, 
                                      0x02FF, 0x02FF, 
                                      0x02FF, 0x12FF, 0x1E0F };
-	int x, y, z;	// Accellerormeter
+	int16_t x, y, z;	// Accellerormeter
     tx5[0] = 0x80;
     tx5[1] = 0;
 	printf("MXC4005 Accelerometer Polling\n");
@@ -178,37 +179,37 @@ int main(int argc, char *argv[])
         	tx5[4] = ( cmds[cc] >> 8 ) & 0x0f; // command, 2-data, 4-start, 8-stop
         	memset(rx5, 0, sizeof(rx5)); 
 	        if (ioctl(fd, SPI_IOC_MESSAGE(1), &tr5) < 1) { perror("SPI_IOC_MESSAGE"); break; }
-        	printf("TX:"); for (int i = 0; i < 5; i++) printf(" %02X", tx5[i]);
-        	printf("    RX:"); for (int i = 0; i < 5; i++) printf(" %02X", rx5[i]);
-			printf("\n");
+        	//printf("TX:"); for (int i = 0; i < 5; i++) printf(" %02X", tx5[i]);
+        	//printf("    RX:"); for (int i = 0; i < 5; i++) printf(" %02X", rx5[i]);
+			//printf("\n");
 
 			// Now poll until we see a byte returned
 			while( rx5[0] == 0 ) { 
 				tx5[4] &= 0x0C; // no valid , but hold data & controls constant
         		memset(rx5, 0, sizeof(rx5)); 
 	        	if (ioctl(fd, SPI_IOC_MESSAGE(1), &tr5) < 1) { perror("SPI_IOC_MESSAGE"); break; }
-        		printf("TX:"); for (int i = 0; i < 5; i++) printf(" %02X", tx5[i]);
-        		printf("    RX:"); for (int i = 0; i < 5; i++) printf(" %02X", rx5[i]);
-				printf("\n");
-        usleep(1000);   // 100 ms, remove/change as desired
+        		//printf("TX:"); for (int i = 0; i < 5; i++) printf(" %02X", tx5[i]);
+        		//printf("    RX:"); for (int i = 0; i < 5; i++) printf(" %02X", rx5[i]);
+				//printf("\n");
 			}
+        //usleep(1000);   // 100 ms, remove/change as desired
 
 			// Stash the accellerometer data
 			switch( cc ) {
-				case 6: x = rx5[4]; break;
-				case 7: x = (x<<4) | (rx5[4]>>4); break;
-				case 8: y = rx5[4]; break;
-				case 9: y = (y<<4) | (rx5[4]>>4); break;
-				case 10:z = rx5[4]; break;
-				case 11:z = (z<<4) | (rx5[4]>>4); break;
+				case 6: x =  rx5[4]<<8 ; break;
+				case 7: x |= rx5[4]; x >>= 4;break;
+				case 8: y =  rx5[4]<<8 ; break;
+				case 9: y |= rx5[4]; y >>= 4;; break;
+				case 10:z =  rx5[4]<<8 ; break;
+				case 11:z |= rx5[4]; z >>= 4; break;
 				default: break;
 			}
 		}
 
 
-		printf("X,Y,Z = {%03X,%03X,%03X}\n", x, y, z);
+		printf("X,Y,Z = { %d, %d, %d }\n", x, y, z);
         fflush(stdout);
-        usleep(10000);   // 100 ms, remove/change as desired
+        usleep(100000);   // 100 ms, remove/change as desired
     }
 
     close(fd);

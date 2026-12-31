@@ -97,12 +97,15 @@ module micro_uart (
 
 	// SCL output
 	reg scl;
-	assign scl_oeb = scl;
-	always @(posedge clk)
-		scl <= 	//( reset  ) ? 0 : // scl is hi at reset
+	wire scl_next;
+	assign	scl_next  = 	//( reset  ) ? 0 : // scl is hi at reset
 				( state[4] && state[3] ) ? scl : // hold reg between seq
 				( start ) ? 0 : // always set high during start and stop otherwise
 				                             !state[0] ; // 10 -ve scl pulses 
+	assign scl_oeb = scl_next;
+	always @(posedge clk)
+			scl <= scl_next;
+
 	// SDA output
 	reg sda;
 	assign sda_oeb = sda;
