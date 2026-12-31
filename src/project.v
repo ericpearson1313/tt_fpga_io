@@ -62,7 +62,7 @@ module tt_um_fpga_io(
 
 	// invert iob for FAB -> TT
 	wire [3:0] uio_oeb;
-	assign uio_oe[3:0] = ~uio_oeb[3:0];
+	assign uio_oe[3:0] = uio_oeb[3:0];
 	assign uio_oe[6:4] = 3'b000; // spi inputs
 
     // efpga fabric's user_design's data port
