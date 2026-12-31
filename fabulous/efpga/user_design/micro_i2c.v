@@ -98,10 +98,10 @@ module micro_uart (
 	// SCL output
 	reg scl;
 	wire scl_next;
-	assign	scl_next  = 	//( reset  ) ? 0 : // scl is hi at reset
+	assign	scl_next  = 	//( reset  ) ? 1 : // scl is hi at reset
 				( state[4] && state[3] ) ? scl : // hold reg between seq
-				( start ) ? 0 : // always set high during start and stop otherwise
-				                             !state[0] ; // 10 -ve scl pulses 
+				( start ) ? 1 : // always set high during start and stop otherwise
+				                             state[0] ; // 10 -ve scl pulses 
 	assign scl_oeb = scl_next;
 	always @(posedge clk)
 			scl <= scl_next;
@@ -110,11 +110,11 @@ module micro_uart (
 	reg sda;
 	assign sda_oeb = sda;
 	always @(posedge clk)
-		sda <= 	//( reset ) ? 0 : // sda is hi at reset
+		sda <= 	//( reset ) ? 1 : // sda is hi at reset
 				( state[4] &&  state[3] ) ? sda : // hold reg between seq
-				( state[4] && !state[1] ) 	? !nack : // send the nack
-				( state[4] && !state[3] &&  state[1] ) ? !stop : // pull low if not stop in cyc 18
-								!din[~state[3:1]] ; // always mux out the data MSB first
+				( state[4] && !state[1] ) 	? nack : // send the nack
+				( state[4] && !state[3] &&  state[1] ) ? stop : // pull low if not stop in cyc 18
+								din[~state[3:1]] ; // always mux out the data MSB first
 		
 	// Data input shift reg
 	reg [6:0] sreg;
