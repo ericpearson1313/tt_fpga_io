@@ -37,11 +37,11 @@ module micro_uart (
 	wire sda_oeb;
 	wire scl_oeb;
 
-	assign io_out[3] = 0;
-	assign io_oeb[3] = sda_oeb;
-	assign sda_in    = io_in[3];
 	assign io_out[2] = 0;
-	assign io_oeb[2] = scl_oeb;
+	assign io_oeb[2] = sda_oeb;
+	assign sda_in    = io_in[2];
+	assign io_out[3] = 0;
+	assign io_oeb[3] = scl_oeb;
 
     // Tie off unused I/O outputs
     assign io_oeb[1] = 1;
@@ -77,8 +77,8 @@ module micro_uart (
 	// connect up applicated specific outputs to SPI miso payload
 
 	wire [8:0] dout;
-	assign port_dout[31:9] = 0;
-	assign port_dout[8:0]  = dout;
+	assign port_dout[31:8] = 0;
+	assign port_dout[7:0]  = dout;
 
     /////////////////
     // Device RTL 
@@ -91,39 +91,38 @@ module micro_uart (
 	// Idle -2, armed -1, active 0-15, ack 16-17 done 18 (goto idle)
 	reg [4:0] state;
 	always @(posedge clk)
-		state <= ( reset ) ? -2 :
-				 ( state == 18 ) ? -2 : 						// immediately goto idle
-				 ( state == -2 && swap && valid      || 		// upon new data step from -2 to -1
-				   state != -2 && baudx2 ) ? state + 1 : state;	// Step at baud x2
+		state <= //( reset ) ? -2 :
+				  ( state[4] &&!state[3] && state[1] ) ? -2 : 						// immediately goto idle
+				 (( state[4] && state[3] &&!state[0] ) ? ( swap && valid ) : baudx2 ) ? state + 1 : state;
 
 	// SCL output
 	reg scl;
 	assign scl_oeb = scl;
 	always @(posedge clk)
-		scl <= 	( reset  ) ? 1 : // scl is hi at reset
-				( state == -2 || state == -1 ) ? scl : // hold reg between seq
-				( start || stop ) ? 1 : // always set high during start and stop otherwise
-				                             state[0] ; // 10 -ve scl pulses 
+		scl <= 	//( reset  ) ? 0 : // scl is hi at reset
+				( state[4] && state[3] ) ? scl : // hold reg between seq
+				( start ) ? 0 : // always set high during start and stop otherwise
+				                             !state[0] ; // 10 -ve scl pulses 
 	// SDA output
 	reg sda;
 	assign sda_oeb = sda;
 	always @(posedge clk)
-		sda <= 	( reset ) ? 0 : // sda is hi at reset
-				( state == -2 || state == -1 ) ? sda : // hold reg between seq
-				( state == 16 || state == 17 ) 	? nack : // send the nack
-				( state == 18 ) ? stop : // pull low if not stop in cyc 18
-								din[~state[3:1]] ; // always mux out the data MSB first
+		sda <= 	//( reset ) ? 0 : // sda is hi at reset
+				( state[4] &&  state[3] ) ? sda : // hold reg between seq
+				( state[4] && !state[1] ) 	? !nack : // send the nack
+				( state[4] && !state[3] &&  state[1] ) ? !stop : // pull low if not stop in cyc 18
+								!din[~state[3:1]] ; // always mux out the data MSB first
 		
 	// Data input shift reg
-	reg [7:0] sreg;
-	assign dout[8:0] = { sda_in, sreg[7:0] }; // nack in bit 8
+	reg [6:0] sreg;
+	assign dout[7:0] = { sreg[6:0], sda_in }; 
 	always @(posedge clk)
-		sreg <= ( reset  ) ? 0 : 
-				( !state[0] ) ? { sreg[6:0], sda_in } : sreg;
+		sreg <= // ( reset  ) ? 0 : 
+				( !state[0] && baudx2 ) ? { sreg[5:0], sda_in } : sreg;
 	
 
 	// Data write on last cycle
-	assign dout_we = ( state == 16 ) ? 1'b1 : 1'b0;
+	assign dout_we = ( state == 14 && baudx2 ) ? 1'b1 : 1'b0;
 
 endmodule
 `resetall

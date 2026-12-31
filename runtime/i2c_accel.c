@@ -136,7 +136,7 @@ int main(int argc, char *argv[])
 	printf("CMD=1\n");
     tx5[0] = 0x01;
 
-    counter = 60 + (4<<16); // baud 100Khz x 4
+    counter = 15 + (2<<16); // baud 400Khz x 2
 
     tx5[1] = (counter >> 24) & 0xff;
     tx5[2] = (counter >> 16) & 0xff;
@@ -160,10 +160,11 @@ int main(int argc, char *argv[])
 	//           { 8'bzzzzzzzz }+A, { 8'bzzzzxxxx}+A  // read x direcxiton msb fist [11:4], [3:0]
 	//           { 8'bzzzzzzzz }+A, { 8'bzzzzxxxx}+A  // read y direcxiton
 	//           { 8'bzzzzzzzz }+A, { 8'bzzzzxxxx}+N, {sp}+A  // read z direcxiton, finish with stop
-	int cmds[13] = { 0x04F0, 0x122A, 0x1203,         0x180F,
-                     0x04F0, 0x122B, 0x02FF, 0x02FF, 
+	// 2 is payload, 6 is start, E is stop
+	int cmds[13] = { 0x06F0, 0x122A, 0x1203,         0x1E0F,
+                     0x06F0, 0x122B, 0x02FF, 0x02FF, 
                                      0x02FF, 0x02FF, 
-                                     0x02FF, 0x12FF, 0x180F };
+                                     0x02FF, 0x12FF, 0x1E0F };
 	int x, y, z;	// Accellerormeter
     tx5[0] = 0x80;
     tx5[1] = 0;
@@ -183,30 +184,31 @@ int main(int argc, char *argv[])
 
 			// Now poll until we see a byte returned
 			while( rx5[0] == 0 ) { 
-				tx5[4] = 0; // no command, but hold data constant
+				tx5[4] &= 0x0C; // no valid , but hold data & controls constant
         		memset(rx5, 0, sizeof(rx5)); 
 	        	if (ioctl(fd, SPI_IOC_MESSAGE(1), &tr5) < 1) { perror("SPI_IOC_MESSAGE"); break; }
         		printf("TX:"); for (int i = 0; i < 5; i++) printf(" %02X", tx5[i]);
         		printf("    RX:"); for (int i = 0; i < 5; i++) printf(" %02X", rx5[i]);
 				printf("\n");
+        usleep(1000);   // 100 ms, remove/change as desired
 			}
 
 			// Stash the accellerometer data
 			switch( cc ) {
-				case 5: x = rx5[4]; break;
-				case 6: x = (x<<4) | (rx5[4]>>4); break;
-				case 7: y = rx5[4]; break;
-				case 8: y = (y<<4) | (rx5[4]>>4); break;
-				case 9: z = rx5[4]; break;
-				case 10:z = (z<<4) | (rx5[4]>>4); break;
+				case 6: x = rx5[4]; break;
+				case 7: x = (x<<4) | (rx5[4]>>4); break;
+				case 8: y = rx5[4]; break;
+				case 9: y = (y<<4) | (rx5[4]>>4); break;
+				case 10:z = rx5[4]; break;
+				case 11:z = (z<<4) | (rx5[4]>>4); break;
 				default: break;
 			}
-			printf("X,Y,Z = {%03X,%03X,%03X}\n", x, y, z);
 		}
 
 
+		printf("X,Y,Z = {%03X,%03X,%03X}\n", x, y, z);
         fflush(stdout);
-        usleep(100000);   // 100 ms, remove/change as desired
+        usleep(10000);   // 100 ms, remove/change as desired
     }
 
     close(fd);
